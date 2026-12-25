@@ -41,7 +41,7 @@ def score(records):
         prediction = parsed["prediction"] if parsed else {}
         row["verdict"] = prediction.get("passes")  # None if the answer is unusable
         row["verdict_ok"] = row["verdict"] == truth["passes"]
-        row["explanation_ok"] = bool(parsed) and all(row["claims"].values())
+        row["claims_ok"] = bool(parsed) and all(row["claims"].values())
         measured = prediction.get("measured_nm")
         if truth["measured_nm"] is None:
             row["measured_ok"] = None  # nothing to measure
@@ -74,7 +74,6 @@ def metrics(rows):
     for wording in WORDINGS:
         result[f"  with wording {wording}"] = share(
             r["verdict_ok"] for r in rows if r["wording"] == wording)
-    result["Explanation accuracy"] = share(r["explanation_ok"] for r in rows)
     result["Measurement accuracy"] = share(
         r["measured_ok"] for r in rows if r["measured_ok"] is not None)
     result["Consistency"] = (sum(Counter(v).most_common(1)[0][1] / len(v)
@@ -92,7 +91,7 @@ def failures(rows):
     found = []
     for row in rows:
         wrong = [name for name, ok in (("verdict", row["verdict_ok"]),
-                                       ("claims", row["explanation_ok"]),
+                                       ("claims", row["claims_ok"]),
                                        ("measurement", row["measured_ok"])) if ok is False]
         if wrong:
             truth, parsed = row["truth"], row["parsed"]

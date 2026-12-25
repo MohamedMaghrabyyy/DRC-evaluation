@@ -1,6 +1,6 @@
 # DRC-Eval
 
-Does an LLM really understand chip design rules? DRC-Eval asks an LLM to explain a rule and predict whether a layout passes it, then checks the answer against [KLayout](https://www.klayout.de)'s DRC (design rule check) engine.
+Can an LLM apply chip design rules correctly? DRC-Eval gives an LLM a rule and a layout, asks whether the layout passes and what distance it measured, then checks both against [KLayout](https://www.klayout.de)'s DRC (design rule check) engine.
 
 **`rules.drc` is the source of truth.** KLayout runs this file to get the correct answer for every layout, and the LLM is tested on the same rules. No rule or limit is rewritten in Python, and no LLM scores anything.
 
@@ -11,7 +11,6 @@ Does an LLM really understand chip design rules? DRC-Eval asks an LLM to explain
 | Metric | Result |
 | --- | --- |
 | Prediction accuracy | **96.4%** (434 / 450) |
-| Explanation accuracy | 100% (450 / 450), [with a caveat](#explanation-accuracy) |
 | Measurement accuracy | 96.2% (202 / 210) |
 | Consistency | 99.3% |
 | Robustness | 100% (30 / 30), [with a caveat](#robustness) |
@@ -25,14 +24,16 @@ On real SkyWater 130 layouts, the same LLM does much worse. With all 261 checks 
 ```
                  +--> KLayout runs rules.drc --> correct answer --+
 rule + layout ---+                                                +--> compare --> metrics, root causes
-                 +--> LLM explains and predicts (no tools) -------+
+                 +--> LLM predicts pass or fail (no tools) -------+
 ```
 
 1. **KLayout** runs `rules.drc` on the layout and reports every violation.
 2. **The LLM** gets the same rule and the same layout, as box coordinates. It has no tools, and never sees the layout's ID or the correct answer.
 3. **The two are compared.**
 
-Each answer uses structured output, so it always has the same fields: an explanation, three claims about the rule (its type, its limit, and whether a distance exactly at the limit passes), a pass/fail prediction, and the measured distance.
+Each answer uses structured output, so it always has the same fields: a short explanation, three facts about the rule (its type, its limit, and whether a distance exactly at the limit passes), a pass/fail prediction, and the measured distance.
+
+The metrics score the prediction and the distance. In all 450 answers, the LLM gave the right type of rule, the right limit, and correctly said that a distance exactly at the limit passes. Its written explanations were saved but not graded.
 
 ### The rules
 
@@ -84,33 +85,26 @@ No wording gives hints such as "touching boxes merge".
 
 The split matters because one number can mislead: always answering "fail" would already score 53%. Here, nearly all the wrong predictions are false alarms, where the LLM fails a layout that is fine.
 
-### Explanation accuracy
-
-**Question:** does the LLM describe the rule correctly?
-
-**Calculation:** answers where all three claims are right ÷ all answers. The claims are:
-
-- **Rule type:** width, spacing or enclosure.
-- **Limit:** KLayout checks two new layouts, one at the claimed limit and one 1 nm smaller. The claim is right only if the first passes and the second fails.
-- **Exact limit:** whether a distance exactly equal to the limit passes, compared with KLayout.
-
-**Example:** if the LLM says the width limit is 90 nm, KLayout checks a 90 nm wire. It fails, so the claim is wrong.
-
-**Result:** 450 / 450 = **100%**
-
-**Caveat:** this covers only those three claims, not every sentence in the explanation. In layout `s08`, the LLM names the right rule and limit but wrongly explains that touching boxes have a 0 nm gap. That mistake is caught by the pass/fail prediction, not by this metric.
-
 ### Measurement accuracy
 
-**Question:** when a layout fails, does the LLM find the right distance?
+**Question:** when a layout breaks the rule, does the LLM also find the right distance?
 
-**Calculation:** answers within 1 nm of KLayout ÷ answers for failing layouts that have a distance to measure. Layouts with a via outside the metal are left out, because they have no such distance.
+A layout can fail for the right or the wrong reason, so "fail" alone is not enough. In layout `w07`, two 40 nm wide boxes touch and form one 80 nm wide wire. The limit is 100 nm:
 
-**Example:** two 40 nm boxes touch and form one 80 nm wire. The right answer is 80. Answering 40 is wrong, even though "fail" is right.
+| Answer | Pass or fail | Width | Measurement |
+| --- | --- | --- | --- |
+| KLayout | Fail | 80 nm | |
+| LLM, most runs | Fail | 80 nm | Right |
+| LLM, some runs | Fail | 40 nm | Wrong: it measured one box, not the whole wire |
+
+- **Answer:** who gave the answer.
+- **Pass or fail:** the verdict. It is right in all three rows.
+- **Width:** the distance reported with the verdict.
+- **Measurement:** whether that distance matches KLayout's.
+
+**Calculation:** answers with the right distance (at most 1 nm off) ÷ all answers about layouts that have a distance to find. Those are 14 of the 30 layouts, asked 15 times each: 14 × 15 = 210 answers. The other 16 are left out: 14 pass, and in 2 the via is outside the metal, so there is no distance to measure.
 
 **Result:** 202 / 210 = **96.2%**
-
-This catches answers that are right for the wrong reason.
 
 ### Consistency
 
@@ -138,7 +132,7 @@ Consistent doesn't mean correct: being wrong the same way 5 times scores 100%.
 
 ## What went wrong
 
-Every answer with a wrong prediction, claim or measurement gets one root cause:
+Every answer with a wrong prediction or measurement gets one root cause:
 
 | Root cause | Answers | Layouts |
 | --- | --- | --- |
@@ -225,7 +219,6 @@ The first test asked about only one rule per layout, so only that rule can be co
 | Metric | One rule asked | All rules asked |
 | --- | --- | --- |
 | Prediction accuracy | 96.4% (434 / 450) | 95.1% (428 / 450) |
-| Explanation accuracy | 100% (450 / 450) | 100% (450 / 450) |
 | Measurement accuracy | 96.2% (202 / 210) | 92.4% (194 / 210) |
 | Consistency | 99.3% | 98.4% |
 | Robustness | 100% (30 / 30) | 93.3% (28 / 30) |
@@ -354,7 +347,7 @@ For comparison, the layouts in the first three tests have 1 to 3 shapes. With th
 - One model, tested with its default settings.
 - The first three tests use small layouts and invented limits, so their scores say nothing about real chip designs.
 - Only 30 layouts in the first three tests. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
-- The explanation text isn't scored automatically, only its three claims.
+- The LLM's written explanations are not graded, so a right answer can still come with a wrong explanation.
 - The root causes were drafted with an AI assistant from the LLM's explanations. They don't affect any of the scores.
 
 ## Setup
