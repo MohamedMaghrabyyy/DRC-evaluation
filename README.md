@@ -6,7 +6,7 @@ Can an LLM apply chip design rules correctly? DRC-Eval gives an LLM a rule and a
 
 ## Main result
 
-450 answers from `gpt-6-luna`, collected on 25 December 2026:
+450 answers from `gpt-6-luna`, collected on 25 December 2026. **Each layout is tested against one rule only:** 10 layouts for width, 10 for spacing and 10 for enclosure. The [second test](#second-test-all-three-rules-at-once) checks every layout against all three rules.
 
 | Metric | Result |
 | --- | --- |
@@ -195,28 +195,7 @@ A layout counts as right only if the LLM's answers for width, spacing and enclos
 
 20 of the 30 layouts were right all 15 times. The other 10 were wrong at least once.
 
-## Third test: one rule at a time, on every layout
-
-Does asking about all the rules together make it harder? To find out, the LLM was also asked the questions the first test left out: the other two rules for each layout, one per question. That is 30 layouts × 2 rules × 3 wordings × 5 runs = 900 more questions, collected on 25 December 2026.
-
-With the first test's 450 answers, every layout now has a separate answer for every rule. The three answers with the same layout, wording and run number are put together into one set, which gives 450 sets. A set is right only if all three answers are right, the same as in the second test.
-
-**Asking about the rules together was not harder: 88.0% together, against 84.2% one at a time.**
-
-| Wording | One at a time | All in one question |
-| --- | --- | --- |
-| 1. Code | 93.3% (140 / 150) | 99.3% (149 / 150) |
-| 2. English | 79.3% (119 / 150) | 86.0% (129 / 150) |
-| 3. English | 80.0% (120 / 150) | 78.7% (118 / 150) |
-| Total | **84.2%** (379 / 450) | **88.0%** (396 / 450) |
-
-- **Wording:** how the rules were written in the question.
-- **One at a time:** layouts right when each rule had its own question and the three answers were put together afterwards.
-- **All in one question:** layouts right in the second test, where one answer covers all three rules.
-
-**Touching boxes cause most of the mistakes either way:** 70 of the 71 wrong sets one at a time, and 49 of the 54 wrong answers in the second test. When asked separately, the LLM even contradicts itself. In 7 of the 15 sets for `w07`, it merges the two boxes into one 80 nm wire for the width rule, then fails the spacing rule because of a 0 nm gap between them.
-
-**Caveat:** the difference is 17 answers out of 450, and nearly all of it comes from the same 6 layouts with touching boxes. It supports "not harder", but not "better". Also, no layout breaks more than one rule, so none of the tests show whether the LLM can find several problems at once. The wrong sets are listed in `results/failures_one_at_a_time.csv`, without root causes yet.
+**Compared with one rule at a time:** the LLM was also asked about each rule in a separate question, for the same layouts, wordings and runs. With the three answers put together, 84.2% (379 / 450) of the layouts were right. The difference comes mostly from six layouts with touching boxes, so it doesn't show that asking together is better in general.
 
 ## SkyWater tests: real rules and real layouts
 
@@ -249,7 +228,7 @@ What each column shows:
 
 Two more tests used the same 162 layouts, but showed only 30 checks. KLayout confirmed that the shortened rule files give the same results as the full one.
 
-- **Mixed 30:** the 28 checks that at least one of the 796 layouts breaks (without floating metal), plus `poly.1a` and `licon.17`, which no layout breaks but which caused many false alarms in the first test.
+- **Mixed 30:** the 28 checks that at least one of the 796 layouts breaks (without floating metal), plus `poly.1a` and `licon.17`, which no layout breaks but which caused many false alarms with all 261 checks.
 - **Easy 30:** minimum width, spacing and area of the five metals, and minimum width, spacing and enclosure of the vias.
 
 | Checks counted | Checks shown | Layouts exactly right | Always "passes" | Broken checks found | False alarms |
@@ -262,7 +241,7 @@ Two more tests used the same 162 layouts, but showed only 30 checks. KLayout con
 What each column shows:
 
 - **Checks counted:** the only checks that count for the score in that row.
-- **Checks shown:** how many checks were in the question. The rows with 261 rescore the answers of the first test, so each pair of rows differs only in how many rules the LLM had to read.
+- **Checks shown:** how many checks were in the question. The rows with 261 rescore the answers from the test with all 261 checks, so each pair of rows differs only in how many rules the LLM had to read.
 - **Layouts exactly right:** layouts where the LLM's list matches KLayout's for the counted checks.
 - **Always "passes":** the score of never reporting anything.
 - **Broken checks found:** real problems the LLM reported ÷ all real problems.
@@ -288,7 +267,7 @@ What each column shows:
 - **Shapes in the layout:** how many shapes the question listed, over all layers.
 - **Layouts exactly right**, **Always "passes"** and **False alarms:** as above, for the 54 layouts in that group.
 
-For comparison, the layouts in the first three tests have 1 to 3 shapes. With the harder checks there is no such clear pattern: the middle group did worst.
+For comparison, the layouts in the first two tests have 1 to 3 shapes. With the harder checks there is no such clear pattern: the middle group did worst.
 
 ### Limits of the SkyWater tests
 
@@ -296,13 +275,13 @@ For comparison, the layouts in the first three tests have 1 to 3 shapes. With th
 - Half the sample breaks something, against about 10% of all 796 layouts, so the scores don't carry over to the full set.
 - 16 of the 18 real problems in the easy 30 test are in `test_violators`, so "18 / 18" says little.
 - The false alarm for `791_m1.4` on `test_violators` in the easy 30 test is debatable: the contact is outside the metal, which KLayout reports under `m1.4`, a check that question didn't show.
-- The scores can't be compared directly with the first three tests: the rules, the layouts and the form of the answer all differ.
+- The scores can't be compared directly with the first two tests: the rules, the layouts and the form of the answer all differ.
 
 ## Limits of this evaluation
 
 - One model, tested with its default settings.
-- The first three tests use small layouts and invented limits, so their scores say nothing about real chip designs.
-- Only 30 layouts in the first three tests. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
+- The first two tests use small layouts and invented limits, so their scores say nothing about real chip designs.
+- Only 30 layouts in the first two tests, and none of them breaks more than one rule, so these tests don't show whether the LLM can find several problems at once. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
 - The LLM's written explanations are not graded, so a right answer can still come with a wrong explanation.
 - The root causes were drafted with an AI assistant from the LLM's explanations. They don't affect any of the scores.
 
@@ -337,9 +316,9 @@ For comparison, the layouts in the first three tests have 1 to 3 shapes. With th
 | `python run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
 | `python run_eval.py --full` | Asks all 450 questions |
 | `python run_eval.py --full --all-rules` | Asks the 450 questions with all three rules in each |
-| `python run_eval.py --full --other-rules` | Asks the 900 questions of the third test |
+| `python run_eval.py --full --other-rules` | Asks about the other two rules for each layout, one per question (900 questions). Together with the first 450, they give the one-rule-at-a-time result |
 | `python report.py` | Prints the metrics and updates `results/failures.csv` |
-| `python report_all_rules.py` | Prints the second and third tests' results and updates their lists of wrong answers in `results/` |
+| `python report_all_rules.py` | Prints the second test's results and the one-rule-at-a-time results, and updates their lists of wrong answers in `results/` |
 | `python sky130.py --sample --version code` | Asks the 162 SkyWater questions with all 261 checks |
 | `python sky130.py --sample --version code30` | The same with the mixed 30 checks (`easy30` for the easy ones) |
 | `python sky130.py --report` | Prints the SkyWater results |
