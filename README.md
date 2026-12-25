@@ -177,85 +177,23 @@ All 23 are in `results/failures.csv`, with the LLM's explanation, the cause and 
 
 ## Second test: all three rules at once
 
-The main result above comes from questions about **one** rule: width layouts were only asked about width, and so on. In this test, every question shows **all three** rules with one layout, and the LLM gives a pass/fail answer for each rule. KLayout also checks every layout against all three. The model, layouts, wordings and number of runs are the same: 30 × 3 × 5 = 450 questions, collected on 25 December 2026.
+In the first test, each question had **one** rule. Here, each question has **all three** rules and one layout, and the LLM gives a pass/fail answer for each rule. The model, layouts, wordings and number of runs are the same: 30 layouts × 3 wordings × 5 runs = 450 questions, collected on 25 December 2026.
 
-**The LLM got all three rules right in 88.0% of its answers (396 / 450).**
+A layout counts as right only if the LLM's answers for width, spacing and enclosure **all** match KLayout. One wrong answer makes it wrong.
 
-### Results by wording
-
-| Wording | All three right | Share |
-| --- | --- | --- |
-| 1. Code | 149 / 150 | 99.3% |
-| 2. English | 129 / 150 | 86.0% |
-| 3. English | 118 / 150 | 78.7% |
-| Total | 396 / 450 | **88.0%** |
-
-What each column shows:
+| Wording | Layouts asked about | Layouts right | Share |
+| --- | --- | --- | --- |
+| 1. Code | 150 | 149 | 99.3% |
+| 2. English | 150 | 129 | 86.0% |
+| 3. English | 150 | 118 | 78.7% |
+| Total | 450 | 396 | **88.0%** |
 
 - **Wording:** how the three rules were written in the question.
-- **All three right:** answers where width, spacing and enclosure all match KLayout ÷ all answers with that wording. One wrong rule makes the whole answer wrong.
-- **Share:** the same result as a percentage.
+- **Layouts asked about:** the 30 layouts, 5 times each.
+- **Layouts right:** how many of those times all three answers were right.
+- **Share:** layouts right ÷ layouts asked about.
 
-### Results by rule
-
-Each answer has three verdicts, one per rule, so there are 450 × 3 = 1350 verdicts.
-
-| Rule | Correct verdicts | Share |
-| --- | --- | --- |
-| Width | 443 / 450 | 98.4% |
-| Spacing | 400 / 450 | 88.9% |
-| Enclosure | 447 / 450 | 99.3% |
-| Total | 1290 / 1350 | 95.6% |
-
-What each column shows:
-
-- **Rule:** the rule the verdict is about.
-- **Correct verdicts:** pass/fail verdicts that match KLayout ÷ all verdicts about that rule.
-- **Share:** the same result as a percentage. The total is higher than 88.0% because an answer with one wrong rule still has two correct verdicts here.
-
-Of the 60 wrong verdicts, 55 are false alarms (the rule passes, the LLM says it is broken) and 5 are missed problems (the rule is broken, the LLM says it passes).
-
-### Which layouts went wrong
-
-54 answers have at least one wrong verdict:
-
-| Layout | Wrong answers | What the LLM got wrong |
-| --- | --- | --- |
-| `s08` | 10 / 15 | False spacing alarm |
-| `e10` | 9 / 15 | False spacing alarm |
-| `w07` | 9 / 15 | False spacing alarm |
-| `w06` | 7 / 15 | False width alarm, 6 of them with a false spacing alarm too |
-| `w08` | 7 / 15 | False spacing alarm |
-| `w09` | 7 / 15 | False spacing alarm |
-| `s09` | 2 / 15 | Missed the 80 nm gap |
-| `e03`, `e05`, `e09` | 1 / 15 each | Missed the enclosure problem |
-
-What each column shows:
-
-- **Layout:** the layout's ID in `layouts.py`. The LLM never sees it.
-- **Wrong answers:** answers with at least one wrong verdict ÷ the 15 answers about that layout (3 wordings × 5 runs).
-- **What the LLM got wrong:** which verdicts differ from KLayout.
-
-All the false alarms are on layouts with touching boxes, the same weak spot as in the first test. The answers are listed in `results/failures_all_rules.csv`, without root causes yet.
-
-### Compared with the first test
-
-The first test asked about only one rule per layout, so only that rule can be compared:
-
-| Metric | One rule asked | All rules asked |
-| --- | --- | --- |
-| Prediction accuracy | 96.4% (434 / 450) | 95.1% (428 / 450) |
-| Measurement accuracy | 96.2% (202 / 210) | 92.4% (194 / 210) |
-| Consistency | 99.3% | 98.4% |
-| Robustness | 100% (30 / 30) | 93.3% (28 / 30) |
-
-What each column shows:
-
-- **Metric:** calculated as explained in [The metrics](#the-metrics).
-- **One rule asked:** the first test, where the question had one rule.
-- **All rules asked:** this test, counting only the answer about the rule the first test asked about on that layout.
-
-This table can't compare the other two rules, because the first test never asked about them. The third test does.
+20 of the 30 layouts were right all 15 times. The other 10 were wrong at least once.
 
 ## Third test: one rule at a time, on every layout
 
@@ -265,24 +203,16 @@ With the first test's 450 answers, every layout now has a separate answer for ev
 
 **Asking about the rules together was not harder: 88.0% together, against 84.2% one at a time.**
 
-| Metric | One at a time | All in one question |
+| Wording | One at a time | All in one question |
 | --- | --- | --- |
-| **All three rules right** | **84.2%** (379 / 450) | **88.0%** (396 / 450) |
-| Wording 1 (code) | 93.3% (140 / 150) | 99.3% (149 / 150) |
-| Wording 2 (English) | 79.3% (119 / 150) | 86.0% (129 / 150) |
-| Wording 3 (English) | 80.0% (120 / 150) | 78.7% (118 / 150) |
-| Correct verdicts | 94.7% (1278 / 1350) | 95.6% (1290 / 1350) |
-| Width | 99.8% (449 / 450) | 98.4% (443 / 450) |
-| Spacing | 84.2% (379 / 450) | 88.9% (400 / 450) |
-| Enclosure | 100% (450 / 450) | 99.3% (447 / 450) |
-| False alarms | 6.4% (71 / 1110) | 5.0% (55 / 1110) |
-| Missed problems | 0.4% (1 / 240) | 2.1% (5 / 240) |
+| 1. Code | 93.3% (140 / 150) | 99.3% (149 / 150) |
+| 2. English | 79.3% (119 / 150) | 86.0% (129 / 150) |
+| 3. English | 80.0% (120 / 150) | 78.7% (118 / 150) |
+| Total | **84.2%** (379 / 450) | **88.0%** (396 / 450) |
 
-What each column shows:
-
-- **Metric:** what is counted. The three wording rows are the share of sets or answers with all three rules right. The width, spacing and enclosure rows are the share of correct verdicts about that rule. False alarms are counted among the 1110 verdicts where the rule passes, and missed problems among the 240 where it is broken.
-- **One at a time:** three separate questions, with their answers put together afterwards.
-- **All in one question:** the second test, where one answer covers all three rules.
+- **Wording:** how the rules were written in the question.
+- **One at a time:** layouts right when each rule had its own question and the three answers were put together afterwards.
+- **All in one question:** layouts right in the second test, where one answer covers all three rules.
 
 **Touching boxes cause most of the mistakes either way:** 70 of the 71 wrong sets one at a time, and 49 of the 54 wrong answers in the second test. When asked separately, the LLM even contradicts itself. In 7 of the 15 sets for `w07`, it merges the two boxes into one 80 nm wire for the width rule, then fails the spacing rule because of a 0 nm gap between them.
 
