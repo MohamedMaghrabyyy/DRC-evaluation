@@ -206,17 +206,3 @@ claude mcp add drc-eval -- <path to python> <path to server.py>
 Then ask: *"Use drc-eval to check the width rule on the metal1 box [0, 0, 99, 1000], then list the violations."* It fails, with 99 nm measured.
 
 This is a separate developer tool. The LLM being tested can't use it.
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| `rules.drc` | The rules, and the source of truth |
-| `checker.py` | Runs `rules.drc` in KLayout and reads back the violations |
-| `layouts.py` | The 30 layouts |
-| `prompts.py` | The three wordings and the answer format |
-| `run_eval.py` | Asks the LLM and saves its answers |
-| `explain.py` | Checks the claims in the explanations |
-| `report.py` | Calculates the metrics and lists the failures |
-| `server.py` | The MCP server |
-| `export_layouts.py` | Saves the layouts as a file the KLayout app can open |
