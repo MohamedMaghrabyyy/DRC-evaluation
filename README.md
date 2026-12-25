@@ -2,11 +2,32 @@
 
 DRC-Eval catches wrong LLM explanations of chip design rules. It gives an LLM a rule and a layout, asks it to explain the rule and predict whether the layout passes, then checks the answer with [KLayout](https://www.klayout.de)'s DRC (design rule check) engine, not with another LLM.
 
-**`rules.drc` is the source of truth.** KLayout runs this file to get the correct answer for every layout, and the LLM is tested on the same rules. No rule or limit is rewritten in Python, and no LLM scores anything.
+**`rules.drc` is the source of truth.** KLayout runs this file to get the correct answer for every layout, and the LLM is tested on the same rules. The SkyWater tests work the same way, with their own rule files. No rule or limit is rewritten in Python, and no LLM scores anything.
 
-## Main result
+## The tests at a glance
 
-450 answers from `gpt-6-luna`, collected on 25 December 2026. **Each layout is tested against one rule only:** 10 layouts for width, 10 for spacing and 10 for enclosure. The [second test](#second-test-all-three-rules-at-once) checks every layout against all three rules.
+Four tests of the same model, `gpt-6-luna`, all run on 25 December 2026. KLayout gives the correct answers in all of them.
+
+| Test | Rules in each question | Layouts | Questions | What counts as right | Right |
+| --- | --- | --- | --- | --- | --- |
+| [1. One rule at a time](#first-test-one-rule-at-a-time) | 1 invented rule | 30 tiny ones | 450 | Pass or fail for that rule | **96.4%** |
+| [2. All three rules at once](#second-test-all-three-rules-at-once) | 3 invented rules | The same 30 | 450 | Pass or fail for all 3 rules | **88.0%** |
+| [3. SkyWater](#skywater-test-real-rules) | 50 real rules | 120 small ones, 1 to 5 shapes | 240 | Pass or fail for the rule the layout was made for | **97.1%** |
+| | | | | Pass or fail for all 50 rules | **94.2%** |
+| [4. Earlier SkyWater test](#the-earlier-skywater-test) | 261 real rules | 162 finished chip parts, 11 to 11,981 shapes | 162 | The exact list of broken rules | **23.5%** |
+
+**What the tests show together:**
+
+- **It knows the rules.** In tests 1 and 3, it got the facts about the rule right every time but once.
+- **It misreads some shapes.** In tests 1 to 3, a repeated mistake is treating touching or overlapping boxes as separate shapes, while KLayout merges them into one.
+- **Code works better than English.** This is clearest in test 2: 99.3% with the code, and 86.0% and 78.7% with the two English wordings.
+- **It did badly on finished chip parts.** In test 4, it mostly reported problems that aren't there.
+
+The scores can't be ranked against each other, because the rules, layouts and scoring differ between the tests.
+
+## First test: one rule at a time
+
+450 answers. **Each layout is tested against one rule only:** 10 layouts for width, 10 for spacing and 10 for enclosure.
 
 | Metric | What it asks | Result |
 | --- | --- | --- |
@@ -18,8 +39,6 @@ DRC-Eval catches wrong LLM explanations of chip design rules. It gives an LLM a 
 | Robustness, three rules per question | The same, in the second test | **80%** (24 / 30) |
 
 **The LLM knows the rules, but misreads some layouts.** It explained every rule correctly, yet KLayout caught 22 answers with a wrong explanation of the layout. 20 of them share one root cause: the LLM treats touching or overlapping boxes as separate shapes, while KLayout merges them into one.
-
-On real SkyWater 130 layouts, the same LLM does much worse. With all 261 rules of a real rule file, it got only **23.5%** of the layouts right (38 of 162), mostly because it reported problems that aren't there. See [the SkyWater tests](#skywater-tests-real-rules-and-real-layouts).
 
 ## How it works
 
@@ -54,7 +73,7 @@ The LLM's answer always has the same fields:
 | Spacing | How close two pieces of metal may be | 100 nm |
 | Enclosure | How much metal must surround a via (a connection between layers) | 50 nm |
 
-The limits are invented for this project. They don't come from a real factory. The [SkyWater tests](#skywater-tests-real-rules-and-real-layouts) use real ones.
+The limits are invented for this project. They don't come from a real factory. The [SkyWater test](#skywater-test-real-rules) uses real ones.
 
 ### The layouts
 
@@ -226,90 +245,72 @@ A layout counts as right only if the LLM's answers for width, spacing and enclos
 
 **Compared with one rule at a time:** the LLM was also asked about each rule in a separate question, for the same layouts, wordings and runs. With the three answers put together, 84.2% (379 / 450) of the layouts were right. The difference comes mostly from six layouts with touching boxes, so it doesn't show that asking together is better in general.
 
-## SkyWater tests: real rules and real layouts
+## SkyWater test: real rules
 
-The tests above use invented rules and tiny layouts. These use real ones, from the public [SkyWater 130](https://github.com/google/skywater-pdk) chip process:
+The tests above use three invented rules. This one uses 50 real ones, from the public [SkyWater 130](https://github.com/google/skywater-pdk) chip process. The rules and layouts come from [Rule2DRC](https://huggingface.co/datasets/jusjinuk/Rule2DRC), a public dataset that gives every rule as KLayout code and in English, with small layouts that pass or break it.
 
-- **Rules:** `sky130A_mr.drc`, a community KLayout rule file with 261 rules. It is the source of truth here instead of `rules.drc`. It doesn't cover the whole SkyWater rulebook.
-- **Layouts:** 162 real layouts, picked from 796. 81 of them break at least one of the 261 rules, which is every such layout in the 796. The other 81 break nothing.
-
-Each question has one layout and all the rules of that test, as code. The LLM lists every rule the layout breaks. Its answer is right only if the list is **the same as KLayout's**: nothing missing and nothing extra. If the layout breaks nothing, the list must be empty.
-
-The same 162 layouts were asked about once in each of three tests, on 25 December 2026:
-
-| Rules in the question | Layouts the LLM got right | Share |
-| --- | --- | --- |
-| All 261 rules | 38 of 162 | **23.5%** |
-| 30 mixed rules | 48 of 162 | **29.6%** |
-| 30 simple rules | 112 of 162 | **69.1%** |
-
-- **Rules in the question:** the 30 mixed rules are 28 that real layouts break, plus 2 that the LLM often wrongly reported. 16 of them are also in the simple set. The 30 simple rules are minimum width, spacing and area of the metals, and minimum width, spacing and enclosure of the vias.
-- **Layouts the LLM got right:** how many of its lists were the same as KLayout's.
-- **Share:** the same result as a percentage.
-
-### Where it goes wrong
-
-This table splits the same 162 layouts into two groups, based on what KLayout found, and counts how many the LLM got right in each:
-
-| Rules in the question | Right when nothing is broken | Right when something is broken |
-| --- | --- | --- |
-| All 261 rules | 11 of 81 | 27 of 81 |
-| 30 mixed rules | 31 of 120 | 17 of 42 |
-| 30 simple rules | 110 of 159 | 2 of 3 |
-
-**Nothing is broken:** KLayout found no broken rule in these layouts. The LLM is right if it also reports nothing, and wrong if it reports a problem that isn't there. With all 261 rules, it was right for 11 of these 81 layouts and reported a problem that doesn't exist in the other 70. This is its main weakness.
-
-**Something is broken:** KLayout found at least one broken rule in these layouts. The LLM is right if it lists exactly the same rules, and wrong if a rule is missing, an extra one is listed, or both. With all 261 rules, it was right for 27 of these 81 layouts and wrong for the other 54.
-
-**The two groups add up to the first table:** 11 + 27 = 38 of 162 for all 261 rules, 31 + 17 = 48 for the 30 mixed ones, and 110 + 2 = 112 for the 30 simple ones.
-
-**The group sizes change** because only the rules in the question count. A layout can break one of the 261 rules but none of the 30 simple ones, so it moves to the "nothing is broken" group in that test.
-
-### What makes it harder
-
-**1. Which rules are asked.** Both tests show 30 rules and use the same 162 layouts, so only the rules differ. The mixed set shares 16 rules with the simple one, but its other 14 cause most of the wrong reports:
-
-| Rules in the question | Layouts right |
+| | What was used |
 | --- | --- |
-| 30 simple rules | **69.1%** (112 of 162) |
-| 30 mixed rules | **29.6%** (48 of 162) |
+| Rules | 50: 25 easy and 25 complex, from 5 areas of the chip |
+| Layouts | 120, with 1 to 5 shapes each. Each is made for one of the rules: 60 pass it and 60 break it |
+| Wordings | 2: the KLayout code and the dataset's English |
+| Runs | 1 |
+| Questions | 120 layouts × 2 wordings = **240** |
 
-**2. Larger layouts, when the rules are simple.** Here the 162 layouts are split by size into three groups of 54:
+- **Easy** rules measure the drawn shapes directly, such as "the minimum width of MET5 is 1.6 µm".
+- **Complex** rules first pick out or build the shapes to measure, such as "via2 that touches met2, except inside areaid:mt".
 
-| Shapes in the layout | Number of layouts | Right with 30 simple rules | Right with 30 mixed rules | Right with all 261 rules | Right over all three tests |
-| --- | --- | --- | --- | --- | --- |
-| 11 to 112 | 54 | 49 (**90.7%**) | 18 (33.3%) | 11 (20.4%) | 78 of 162 (**48.1%**) |
-| 113 to 281 | 54 | 44 (**81.5%**) | 8 (14.8%) | 6 (11.1%) | 58 of 162 (**35.8%**) |
-| 282 to 11,981 | 54 | 19 (**35.2%**) | 22 (40.7%) | 21 (38.9%) | 62 of 162 (**38.3%**) |
-| Total | 162 | 112 (69.1%) | 48 (29.6%) | 38 (23.5%) | 198 of 486 (**40.7%**) |
+**Every question has all 50 rules** and one layout. For each rule, the LLM explains it and predicts pass or fail, with the same fields as in the first test. A script picked the rules and layouts before the LLM was asked anything. KLayout runs the same code that the LLM reads, and its results agree with the dataset's own pass/fail labels for all 120 layouts.
 
-- **Shapes in the layout:** how many shapes the question listed.
-- **Number of layouts:** how many of the 162 layouts have that many shapes.
-- **Right with ...:** how many layouts of that size the LLM got right in each test.
-- **Right over all three tests:** the three tests added together, so each group of 54 layouts counts three times (162 answers).
+### Results
 
-With simple rules, the score drops from 90.7% to 35.2% as the layouts get larger. The other two tests show no such drop: they are low at every size, and the middle group did worst.
+240 answers from `gpt-6-luna`, collected on 25 December 2026:
 
-**3. The number of rules: not shown.** To compare fairly, only the 30 simple rules are scored in both rows:
-
-| Rules in the question | Layouts right on the 30 simple rules |
-| --- | --- |
-| 30 | 69.1% (112 of 162) |
-| All 261 | 79.6% (129 of 162) |
-
-Showing more rules did not lower the score. The 23.5% for all 261 rules is lower because the LLM's list then has to be right for all 261, not just the simple ones.
-
-### Limits of the SkyWater tests
-
-- Each question was asked once, so small differences may be luck.
-- 81 of the 162 layouts break at least one of the 261 rules, but only 3 of them break one of the 30 simple rules. That test shows how often the LLM reports problems that aren't there, not how well it finds real ones.
-- The scores can't be compared directly with the first two tests, because three things change at once:
-
-| | First two tests | SkyWater tests |
+| Metric | What it asks | Result |
 | --- | --- | --- |
-| Rules | 3 invented ones | 30 or 261 real ones |
-| Layouts | 30 tiny ones, 1 to 3 shapes | 162 real ones, 11 to 11,981 shapes |
-| The LLM's answer | Pass or fail for each rule, and the distance | A list of every broken rule |
+| Explanation accuracy | Are the three facts about each rule right? | **100.0%** (11,999 / 12,000) |
+| Prediction accuracy | Is pass or fail right for the rule the layout was made for? | **97.1%** (233 / 240) |
+| All 50 rules right | Is pass or fail right for every rule in the question? | **94.2%** (226 / 240) |
+| Measurement accuracy | Does it find the right distance when a rule is broken? | 95.4% (103 / 108) |
+| Robustness | Is the prediction equally right or wrong in both wordings? | 95.8% (115 / 120) |
+
+**Why prediction accuracy counts only one rule per layout:** most of the 50 rules are about layers that the layout doesn't have, so they pass easily. For the rule a layout was made for, half the layouts pass and half fail, so always answering "pass" would score only 50%.
+
+**All 50 rules right** is the stricter score: one wrong prediction makes the whole answer wrong. Always answering "pass" would score 46.7% here, because 56 of the 120 layouts break none of the 50 rules.
+
+Prediction accuracy, split up:
+
+| Split | Accuracy |
+| --- | --- |
+| Easy rules | **100%** (112 / 112) |
+| Complex rules | **94.5%** (121 / 128) |
+| Layouts that pass | 97.5% (117 / 120) |
+| Layouts that break the rule | 96.7% (116 / 120) |
+| Code | 98.3% (118 / 120) |
+| English | 95.8% (115 / 120) |
+
+### What it got wrong
+
+15 of the 12,000 predictions are wrong, in 14 of the 240 answers. 11 are false alarms and 4 are missed problems.
+
+- **Overlapping shapes, again:** 4 of the false alarms are about two overlapping metal boxes. KLayout merges them into one shape, so there is no gap to check. The LLM reported a spacing problem, but only with the English wording. This is the same weakness as in the first two tests.
+- **Off by 2 nm:** one via has 38 nm of diffusion around it and needs 40. The LLM said it has at least 40 on every side.
+- **Unclear English:** 2 of the 4 missed problems are for one rule, "Spacing between NWELL and DNW that is not interacting with NWELL". The sentence doesn't make clear which of the two layers to skip. With the code, the LLM got the same two layouts right. They still count as wrong.
+
+All the wrong answers are in `results/rule2drc_failures.csv`. The raw answers are in `results/rule2drc_answers.jsonl`.
+
+### The earlier SkyWater test
+
+An earlier test used 162 finished chip parts with 11 to 11,981 shapes each, and all 261 rules of a community rule file. The LLM had to list every broken rule, and got the exact list for only **23.5%** of the layouts (38 of 162). Mostly, it reported problems that aren't there.
+
+**The two results can't be compared directly.** The rules, the layouts and the kind of answer are all different, so the higher score doesn't mean the LLM got better. The earlier test did show that size matters: with 30 simple rules, it got 90.7% of the smallest layouts right and 35.2% of the largest.
+
+### Limits of the SkyWater test
+
+- The layouts have only 1 to 5 shapes. The score says nothing about full-size chip designs.
+- Each question was asked once, so consistency wasn't measured, and small differences between the splits may be luck.
+- The 50 rules are not a random sample of the process: rules with several limits, and two whose English and code disagree, were left out.
+- The dataset is public, so the LLM may have seen it during training.
 
 ## Limits of this evaluation
 
@@ -336,7 +337,7 @@ Showing more rules did not lower the score. The 23.5% for all 261 rules is lower
    LLM_MODEL=<the OpenAI model to test>
    ```
 
-4. Only for the SkyWater tests: download the rules and layouts. They belong to others, so they are not in this repository.
+4. Only for the earlier SkyWater test: download the rules and layouts. They belong to others, so they are not in this repository.
    - `sky130A_mr.drc` goes in the project folder. Its exact download link is in `.gitignore`.
    - The `.gds` files go in `skywater/<library>/`, without subfolders, for the libraries [`sky130_fd_sc_hd`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd), [`sky130_fd_sc_hvl`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hvl) and [`sky130_fd_pr`](https://github.com/google/skywater-pdk-libs-sky130_fd_pr).
    - `test_violators.gds` from [open_pdks](https://github.com/fossi-foundation/open-pdks/tree/main/sky130/klayout) goes in `skywater/open_pdks/`.
@@ -345,7 +346,7 @@ Showing more rules did not lower the score. The 23.5% for all 261 rules is lower
 
 | Command | What it does |
 | --- | --- |
-| `python -m pytest` | Runs the 97 tests. They need KLayout but make no API calls. The 7 SkyWater tests are skipped without `sky130A_mr.drc` |
+| `python -m pytest` | Runs the 107 tests. They need KLayout but make no API calls. The 7 for the earlier SkyWater test are skipped without `sky130A_mr.drc` |
 | `python run_eval.py` | Shows an example prompt for each wording. No API calls |
 | `python run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
 | `python run_eval.py --full` | Asks all 450 questions |
@@ -353,11 +354,13 @@ Showing more rules did not lower the score. The 23.5% for all 261 rules is lower
 | `python run_eval.py --full --other-rules` | Asks about the other two rules for each layout, one per question (900 questions). Together with the first 450, they give the one-rule-at-a-time result |
 | `python report.py` | Prints the metrics and updates `results/failures.csv` |
 | `python report_all_rules.py` | Prints the second test's results and the one-rule-at-a-time results, and updates their lists of wrong answers in `results/` |
-| `python sky130.py --sample --version code` | Asks the 162 SkyWater questions with all 261 rules |
-| `python sky130.py --sample --version code30` | The same with the 30 mixed rules (`easy30` for the simple ones) |
-| `python sky130.py --report` | Prints the SkyWater results |
+| `python rule2drc.py` | SkyWater test: shows an example question in both wordings. No API calls |
+| `python rule2drc.py --trial` | Asks 10 of its questions |
+| `python rule2drc.py --full` | Asks all 240. It stops by itself at a set cost |
+| `python rule2drc.py --report` | Prints its results and updates `results/rule2drc_failures.csv` |
+| `python sky130.py --report` | Prints the earlier SkyWater test's results |
 
-The trial, the full runs and the SkyWater samples use paid API calls. Answers that are already saved are not asked for again.
+Every `--trial` and `--full` uses paid API calls. Answers that are already saved are not asked for again.
 
 ### Use it from Claude Code
 

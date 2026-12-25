@@ -1,0 +1,3883 @@
+{
+ "rules": [
+  {
+   "id": "0027_other",
+   "area": "pads and special parts",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 1270,
+   "words": "NCM polygons spacing ≥ 1.27 µm.",
+   "layers": {
+    "95/20": "ncm"
+   },
+   "code": "ncm    = input(95, 20)\nncm.space(1.27.um).output(\"NAME\")"
+  },
+  {
+   "id": "0028_other",
+   "area": "pads and special parts",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 3000,
+   "words": "ACTIVE/POLY/LI1/M1 must not overlap areaid.dt/areaid.ft, and the spacing to areaid.dt/areaid.ft must be ≥ 3 µm.",
+   "layers": {
+    "65/20": "diff",
+    "66/20": "poly",
+    "67/20": "li",
+    "68/20": "m1",
+    "201/0": "dt",
+    "202/0": "ft"
+   },
+   "code": "diff   = input(65, 20)\npoly   = input(66, 20)\nli1    = input(67, 20)\nm1     = input(68, 20)\ndt     = input(201, 0)\nft     = input(202, 0)\nactive_poly_li_m1 = diff + poly + li1 + m1\ndtft = dt + ft\n(active_poly_li_m1 & dtft).output(\"NAME\")\nactive_poly_li_m1.separation(dtft, 3.0.um).output(\"NAME\")"
+  },
+  {
+   "id": "0048_polyimide",
+   "area": "pads and special parts",
+   "easy": true,
+   "type": "enclosure",
+   "limit_nm": 12000,
+   "words": "Polyimide (PIM) must enclose fuses by ≥ 12 µm and fuses must be inside PIM.",
+   "layers": {
+    "200/0": "pim",
+    "208/0": "fuse"
+   },
+   "code": "pim = input(200, 0)\nfuse = input(208, 0)\npim.enclosing(fuse, 12.0.um).output(\"NAME\")\n(fuse - pim).output(\"NAME\")"
+  },
+  {
+   "id": "0050_polyimide",
+   "area": "pads and special parts",
+   "easy": false,
+   "type": "width",
+   "limit_nm": 87000,
+   "words": "The width of the region where PIM overlaps pad openings must be at least 87 µm.",
+   "layers": {
+    "200/0": "pim",
+    "211/0": "pad_open"
+   },
+   "code": "pim = input(200, 0)\npad_open = input(211, 0)\n(pim & pad_open).width(87.0.um).output(\"NAME\")"
+  },
+  {
+   "id": "0051_polyimide",
+   "area": "pads and special parts",
+   "easy": true,
+   "type": "enclosure",
+   "limit_nm": 30000,
+   "words": "Polyimide (PIM) must enclose laser targets by ≥ 30 µm and laser targets must be inside PIM.",
+   "layers": {
+    "200/0": "pim",
+    "209/0": "laser_tgt"
+   },
+   "code": "pim = input(200, 0)\nlaser_tgt = input(209, 0)\npim.enclosing(laser_tgt, 30.0.um).output(\"NAME\")\n(laser_tgt - pim).output(\"NAME\")"
+  },
+  {
+   "id": "0055_polyimide",
+   "area": "pads and special parts",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 19160,
+   "words": "After excluding pad:dg expanded by 0.5 µm from RDL, PMM must have a minimum spacing of 19.16 µm to the resulting RDL shape, and no overlap is allowed.",
+   "layers": {
+    "205/0": "pad",
+    "206/0": "pmm",
+    "207/0": "rdl"
+   },
+   "code": "pad = input(205, 0)\npmm = input(206, 0)\nrdl = input(207, 0)\nrdl_excl = rdl - pad.sized(0.5.um)\n(rdl_excl & pmm).output(\"NAME\")\npmm.separation(rdl_excl, 19.16.um).output(\"NAME\")"
+  },
+  {
+   "id": "0058_vpp_capacitor",
+   "area": "pads and special parts",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 1500,
+   "words": "capacitor:dg must not overlap LI1/M1/M2, and spacing to LI1/M1/M2 must be ≥ 1.5 µm.",
+   "layers": {
+    "95/0": "cap",
+    "67/20": "li",
+    "68/20": "m1",
+    "69/20": "m2"
+   },
+   "code": "cap   = input(95, 0)\nli1   = input(67, 20)\nm1    = input(68, 20)\nm2    = input(69, 20)\noth_spc    = 1.5.um\nothers = li1 + m1 + m2\n(cap & others).output(\"NAME\")\ncap.separation(others, oth_spc).output(\"NAME\")"
+  },
+  {
+   "id": "0060_vpp_capacitor",
+   "area": "pads and special parts",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 1500,
+   "words": "Spacing between capacitor:dg shapes must be ≥ 1.5 µm.",
+   "layers": {
+    "95/0": "cap"
+   },
+   "code": "cap   = input(95, 0)\ncap_spc    = 1.5.um\ncap.space(cap_spc).output(\"NAME\")"
+  },
+  {
+   "id": "0065_dnwell_dotdash",
+   "area": "wells",
+   "easy": true,
+   "type": "width",
+   "limit_nm": 3000,
+   "words": "Minimum width of deep nwell is 3.000 µm (report width < 3.000 µm).",
+   "layers": {
+    "64/18": "dnw"
+   },
+   "code": "dnw  = input(64, 18)\ndnw.width(3.0.um).output(\"NAME\")"
+  },
+  {
+   "id": "0066_dnwell_dotdash",
+   "area": "wells",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 6300,
+   "words": "Min spacing between separate dnwell regions is 6.300 µm.",
+   "layers": {
+    "64/18": "dnw"
+   },
+   "code": "dnw  = input(64, 18)\ndnw.space(6.3.um).output(\"NAME\")"
+  },
+  {
+   "id": "0070_nwell_dotdash",
+   "area": "wells",
+   "easy": false,
+   "type": "enclosure",
+   "limit_nm": 400,
+   "words": "Deep N-well must be inside holes-filled NWELL and enclosed by holes-filled NWELL by ≥ 0.40 µm.",
+   "layers": {
+    "64/20": "nwell",
+    "64/18": "dnw"
+   },
+   "code": "nw  = input(64, 20)\ndnw = input(64, 18)\nnw.hulls.enclosing(dnw, 0.40.um).output(\"NAME\")\n(dnw - nw.hulls).output(\"NAME\")"
+  },
+  {
+   "id": "0071_nwell_dotdash",
+   "area": "wells",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 1270,
+   "words": "Spacing between distinct NWELL polygons ≥ 1.27 µm.",
+   "layers": {
+    "64/20": "nwell"
+   },
+   "code": "nw  = input(64, 20)\nnw.space(1.27.um).output(\"NAME\")"
+  },
+  {
+   "id": "0072_nwell_dotdash",
+   "area": "wells",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 4500,
+   "words": "Spacing between NWELL and DNW that is not interacting with NWELL must be ≥ 4.500 µm.",
+   "layers": {
+    "64/20": "nwell",
+    "64/18": "dnw"
+   },
+   "code": "nw  = input(64, 20)\ndnw = input(64, 18)\nnwell_no_interact = nw - nw.interacting(dnw)\nnwell_no_interact.separation(dnw, 4.50.um).output(\"NAME\")"
+  },
+  {
+   "id": "0079_hvtp_dotdash",
+   "area": "wells",
+   "easy": false,
+   "type": "enclosure",
+   "limit_nm": 180,
+   "words": "For PFET interacting HVTP, PFET is inside HVTP and minimum enclosure of PFET by HVTP is 0.180 µm.",
+   "layers": {
+    "91/0": "hvtp",
+    "122/0": "pfet"
+   },
+   "code": "hvtp = input(91, 0)\npfet = input(122, 0)\npfet_int = pfet.interacting(hvtp)\n(pfet_int - hvtp).output(\"NAME\")\nhvtp.enclosing(pfet_int, 0.180.um).output(\"NAME\")"
+  },
+  {
+   "id": "0080_hvtp_dotdash",
+   "area": "wells",
+   "easy": true,
+   "type": "width",
+   "limit_nm": 380,
+   "words": "Minimum width of HVTP is 0.380 µm.",
+   "layers": {
+    "91/0": "hvtp"
+   },
+   "code": "hvtp = input(91, 0)\nhvtp.width(0.380.um).output(\"NAME\")"
+  },
+  {
+   "id": "0082_hvtp_dotdash",
+   "area": "wells",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 180,
+   "words": "For PFET not interacting HVTP, minimum spacing between PFET and HVTP is 0.180 µm.",
+   "layers": {
+    "91/0": "hvtp",
+    "122/0": "pfet"
+   },
+   "code": "hvtp = input(91, 0)\npfet = input(122, 0)\npfet_no_int = pfet.not_interacting(hvtp)\npfet_no_int.separation(hvtp, 0.180.um).output(\"NAME\")"
+  },
+  {
+   "id": "0093_lvtn_dotdash",
+   "area": "wells",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 380,
+   "words": "For lvtn that does not interact nwell, spacing between lvtn and (nwell polygons inside areaid.ce) must be at least 0.380 µm.",
+   "layers": {
+    "125/20": "lvtn",
+    "64/20": "nwell",
+    "81/10": "ce"
+   },
+   "code": "lvtn = input(125, 20)\nnwell = input(64, 20)\nce   = input(81, 10)\ns_nw_ce = 0.380.um\nlvtn_no_int = lvtn.not_interacting(nwell)\nnw_in_ce = nwell.inside(ce)\nlvtn_no_int.separation(nw_in_ce, s_nw_ce).output(\"NAME\")"
+  },
+  {
+   "id": "0095_lvtn_dotdash",
+   "area": "wells",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 380,
+   "words": "Same-layer lvtn-to-lvtn spacing must be at least 0.380 µm.",
+   "layers": {
+    "125/20": "lvtn"
+   },
+   "code": "lvtn = input(125, 20)\ns_min   = 0.380.um\nlvtn.space(s_min).output(\"NAME\")"
+  },
+  {
+   "id": "0104_difftap_dotdash",
+   "area": "transistors and contacts",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 270,
+   "words": "Minimum spacing 0.270 µm for diff–diff, tap–tap, and non-abutting diff-tap.",
+   "layers": {
+    "65/20": "diff",
+    "65/5": "tap"
+   },
+   "code": "diff  = input(65, 20)\ntap   = input(65, 5)\ndiff.space(0.270.um).output(\"NAME\")\ntap.space(0.270.um).output(\"NAME\")\ndiff.separation(tap, 0.270.um, without_touching_edges).output(\"NAME\")"
+  },
+  {
+   "id": "0109_difftap_dotdash",
+   "area": "transistors and contacts",
+   "easy": true,
+   "type": "width",
+   "limit_nm": 150,
+   "words": "Minimum width of diffusion or tap is 0.150 µm.",
+   "layers": {
+    "65/20": "diff",
+    "65/5": "tap"
+   },
+   "code": "diff  = input(65, 20)\ntap   = input(65, 5)\ndiff.width(0.150.um).output(\"NAME\")\ntap.width(0.150.um).output(\"NAME\")"
+  },
+  {
+   "id": "0110_tunm_dotdash",
+   "area": "transistors and contacts",
+   "easy": false,
+   "type": "enclosure",
+   "limit_nm": 95,
+   "words": "For POLY-over-DIFF (intersection of POLY and DIFF) interacting TUNM, POLY-over-DIFF should be inside TUNM and TUNM must be extended by ≥ 0.095 µm beyond the POLY-over-DIFF region.",
+   "layers": {
+    "91/20": "tunm",
+    "66/20": "poly",
+    "65/20": "diff"
+   },
+   "code": "tunm = input(91, 20)\npoly = input(66, 20)\ndiff = input(65, 20)\npd = poly & diff\npd_int = pd.interacting(tunm)\n(tunm.enclosing(pd_int, 0.095.um)).output(\"NAME\")\n(pd_int - tunm).output(\"NAME\")"
+  },
+  {
+   "id": "0114_tunm_dotdash",
+   "area": "transistors and contacts",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 95,
+   "words": "For POLY-over-DIFF (intersection of POLY and DIFF) not interacting TUNM, min spacing between TUNM and POLY-over-DIFF must be ≥ 0.095 µm.",
+   "layers": {
+    "91/20": "tunm",
+    "66/20": "poly",
+    "65/20": "diff"
+   },
+   "code": "tunm = input(91, 20)\npoly = input(66, 20)\ndiff = input(65, 20)\npd = poly & diff\npd_no_int = pd.not_interacting(tunm)\ntunm.separation(pd_no_int, 0.095.um).output(\"NAME\")"
+  },
+  {
+   "id": "0122_rpm_dotdash",
+   "area": "transistors and contacts",
+   "easy": true,
+   "type": "width",
+   "limit_nm": 1270,
+   "words": "Minimum width of rpm is 1.270 µm.",
+   "layers": {
+    "78/0": "rpm"
+   },
+   "code": "rpm   = input(78, 0)\nrpm.width(1.270.um).output(\"NAME\")"
+  },
+  {
+   "id": "0124_rpm_dotdash",
+   "area": "transistors and contacts",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 200,
+   "words": "rpm must not overlap poly, and the spacing to poly must be ≥ 0.200 µm.",
+   "layers": {
+    "66/20": "poly",
+    "78/0": "rpm"
+   },
+   "code": "poly  = input(66, 20)\nrpm   = input(78, 0)\nrpm.separation(poly, 0.20.um).output(\"NAME\")\n(rpm & poly).output(\"NAME\")"
+  },
+  {
+   "id": "0125_rpm_dotdash",
+   "area": "transistors and contacts",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 840,
+   "words": "Minimum spacing of rpm to rpm is 0.840 µm.",
+   "layers": {
+    "78/0": "rpm"
+   },
+   "code": "rpm   = input(78, 0)\nrpm.space(0.840.um).output(\"NAME\")"
+  },
+  {
+   "id": "0156_licon_dotdash",
+   "area": "transistors and contacts",
+   "easy": false,
+   "type": "enclosure",
+   "limit_nm": 40,
+   "words": "LICON polygons that interact DIFF must be inside DIFF and enclosed by DIFF by at least 0.04 µm.",
+   "layers": {
+    "66/44": "licon",
+    "65/20": "diff"
+   },
+   "code": "licon = input(66, 44)\ndiff  = input(65, 20)\nlicon_int = licon.interacting(diff)\n(licon_int - diff).output(\"NAME\")\nlicon_int.enclosed(diff, 0.04.um).output(\"NAME\")"
+  },
+  {
+   "id": "0159_licon_dotdash",
+   "area": "transistors and contacts",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 110,
+   "words": "Intersection of LICON and POLY must not overlap PSDM; spacing to PSDM must be at least 0.11 µm.",
+   "layers": {
+    "66/44": "licon",
+    "66/20": "poly",
+    "94/20": "psdm"
+   },
+   "code": "licon = input(66, 44)\npoly  = input(66, 20)\npsdm  = input(94, 20)\npoly_licon = licon & poly\n(poly_licon & psdm).output(\"NAME\")\npoly_licon.separation(psdm, 0.11.um).output(\"NAME\")"
+  },
+  {
+   "id": "0161_licon_dotdash",
+   "area": "transistors and contacts",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 170,
+   "words": "LICON to LICON spacing ≥ 0.17 µm.",
+   "layers": {
+    "66/44": "licon"
+   },
+   "code": "licon = input(66, 44)\nlicon.space(0.17.um).output(\"NAME\")"
+  },
+  {
+   "id": "0182_m1_dotdash",
+   "area": "metals and vias",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 140,
+   "words": "M1 spacing to M1 must be ≥ 0.140 µm.",
+   "layers": {
+    "68/20": "m1"
+   },
+   "code": "m1   = input(68, 20)\nm1.space(0.14.um).output(\"NAME\")"
+  },
+  {
+   "id": "0192_m2_dotdash_AL",
+   "area": "metals and vias",
+   "easy": false,
+   "type": "enclosure",
+   "limit_nm": 55,
+   "words": "For VIA1 that interacts with MET2, VIA1 must be inside MET2 and enclosed by MET2 by at least 0.055 µm.",
+   "layers": {
+    "69/20": "m2",
+    "70/44": "via"
+   },
+   "code": "m2 = input(69, 20)\nv1 = input(70, 44)\nv1_int_m2 = v1.interacting(m2)\nm2.enclosing(v1_int_m2, 0.055.um).output(\"NAME\")\n(v1_int_m2 - m2).output(\"NAME\")"
+  },
+  {
+   "id": "0196_m2_dotdash_AL",
+   "area": "metals and vias",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 140,
+   "words": "Minimum spacing of MET2 to MET2 is 0.140 µm.",
+   "layers": {
+    "69/20": "m2"
+   },
+   "code": "m2 = input(69, 20)\nm2.space(0.140.um).output(\"NAME\")"
+  },
+  {
+   "id": "0198_via2_dotdash_AL",
+   "area": "metals and vias",
+   "easy": false,
+   "type": "enclosure",
+   "limit_nm": 40,
+   "words": "For via2 that interacts with met2, via2 must be inside met2 and enclosed by met2 by ≥ 0.040 µm (Except for vias in areaid:mt).",
+   "layers": {
+    "74/44": "via2",
+    "69/20": "m2",
+    "82/0": "mt"
+   },
+   "code": "via2 = input(74, 44)\nmet2 = input(69, 20)\nmt   = input(82, 0)\nvia2_int_m2 = via2.interacting(met2)\nvia2_int_m2_out_mt = via2_int_m2 - mt\nvia2_int_m2_out_mt.enclosed(met2, 0.040.um).output(\"NAME\")\n(via2_int_m2_out_mt - met2).output(\"NAME\")"
+  },
+  {
+   "id": "0199_via2_dotdash_AL",
+   "area": "metals and vias",
+   "easy": false,
+   "type": "enclosure",
+   "limit_nm": 140,
+   "words": "For 1.5 µm square via2 inside areaid:mt, via2 must be inside met2 and enclosed by met2 by ≥ 0.140 µm.",
+   "layers": {
+    "74/44": "via2",
+    "69/20": "m2",
+    "82/0": "mt"
+   },
+   "code": "via2 = input(74, 44)\nmet2 = input(69, 20)\nmt   = input(82, 0)\nvia2_in_mt = via2 & mt\ndef square(layer, w)\n  layer.with_bbox_width(w)\n       .with_bbox_height(w)\nend\nvia2_in_mt_squares = square(via2_in_mt, 1.500.um)\nvia2_in_mt_squares.enclosed(met2, 0.140.um).output(\"NAME\")\n(via2_in_mt_squares - met2).output(\"NAME\")"
+  },
+  {
+   "id": "0200_via2_dotdash_AL",
+   "area": "metals and vias",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 200,
+   "words": "For via2 that interacts with met2, Minimum spacing between via2's is 0.200 µm.",
+   "layers": {
+    "74/44": "via2",
+    "69/20": "m2"
+   },
+   "code": "via2 = input(74, 44)\nmet2 = input(69, 20)\nvia2_int_m2 = via2.interacting(met2)\nvia2_int_m2.space(0.200.um).output(\"NAME\")"
+  },
+  {
+   "id": "0208_indm_dotdash",
+   "area": "pads and special parts",
+   "easy": true,
+   "type": "width",
+   "limit_nm": 2500,
+   "words": "Minimum width of top_indmMetal is 2.5 µm.",
+   "layers": {
+    "90/20": "indm"
+   },
+   "code": "indm   = input(90, 20)\nindm.width(2.5.um).output(\"NAME\")"
+  },
+  {
+   "id": "0216_m4_dotdash_AL",
+   "area": "metals and vias",
+   "easy": true,
+   "type": "enclosure",
+   "limit_nm": 65,
+   "words": "Via3 must be inside m4 and enclosed by m4 by at least 0.065 µm.",
+   "layers": {
+    "74/20": "m4",
+    "75/44": "via3"
+   },
+   "code": "m4        = input(74, 20)\nv3        = input(75, 44)\nv3.enclosed(m4, 0.065.um).output(\"NAME\")\n(v3 - m4).output(\"NAME\")"
+  },
+  {
+   "id": "0217_m4_dotdash_AL",
+   "area": "metals and vias",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 300,
+   "words": "Min spacing between two m4 shapes is 0.300 µm.",
+   "layers": {
+    "74/20": "m4"
+   },
+   "code": "m4        = input(74, 20)\nm4.space(0.300.um).output(\"NAME\")"
+  },
+  {
+   "id": "0220_m5_dotdash",
+   "area": "metals and vias",
+   "easy": true,
+   "type": "width",
+   "limit_nm": 1600,
+   "words": "Minimum width of MET5 is 1.600 µm.",
+   "layers": {
+    "76/20": "m5"
+   },
+   "code": "m5 = input(76, 20)\nm5.width(1.600.um).output(\"NAME\")"
+  },
+  {
+   "id": "0221_m5_dotdash",
+   "area": "metals and vias",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 1600,
+   "words": "Minimum spacing between two MET5 shapes is 1.600 µm.",
+   "layers": {
+    "76/20": "m5"
+   },
+   "code": "m5 = input(76, 20)\nm5.space(1.600.um).output(\"NAME\")"
+  },
+  {
+   "id": "0226_pad_dotdash",
+   "area": "pads and special parts",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 1270,
+   "words": "pad:dg polygons must be ≥ 1.270 µm apart from other pad:dg.",
+   "layers": {
+    "89/20": "pad_dg"
+   },
+   "code": "pad_dg   = input(89, 20)\npad_dg.space(1.270.um).output(\"NAME\")"
+  },
+  {
+   "id": "0239_hvnwell_dotdash",
+   "area": "high voltage",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 2000,
+   "words": "Minimum spacing between HV_nwell and any Nwell on different nets is 2.0 µm. Use Connectivity model for nets across hvnwell <-> res <-> nwell",
+   "layers": {
+    "64/21": "hvnwell",
+    "64/20": "nwell",
+    "97/0": "res"
+   },
+   "code": "hvnw = input(64, 21)\nnw   = input(64, 20)\nres  = input(97, 0)\nconnect(hvnw, res)\nconnect(res, nw)\nhvnw_nets = hvnw.nets\nnw_nets   = nw.nets\nhvnw_nets.separation(nw_nets, 2.0.um, props_ne).output(\"NAME\")"
+  },
+  {
+   "id": "0259_hvntm_dotdash",
+   "area": "high voltage",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 700,
+   "words": "HVNTM same-layer spacing: ≥ 0.700 µm.",
+   "layers": {
+    "93/20": "hvntm"
+   },
+   "code": "hvntm = input(93, 20)\nhvntm.space(0.700.um).output(\"NAME\")"
+  },
+  {
+   "id": "0261_hvpoly_dotdash",
+   "area": "high voltage",
+   "easy": false,
+   "type": "width",
+   "limit_nm": 500,
+   "words": "Inside HVI, the intersection of POLY1 and DIFF must be at least 0.500 µm wide.",
+   "layers": {
+    "66/20": "poly",
+    "65/20": "diff",
+    "85/0": "hvi"
+   },
+   "code": "poly1 = input(66, 20)\ndiff  = input(65, 20)\nhvi   = input(85, 0)\npodiff = poly1 & diff\n(podiff & hvi).width(0.500.um).output(\"NAME\")"
+  },
+  {
+   "id": "0265_hv_dotdash_dotdash",
+   "area": "high voltage",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 2500,
+   "words": "Min spacing of nwell tagged \"shv_nwell\" to any nwell on different nets ≥ 2.500 µm (modeled as spacing to any separate nwell).",
+   "layers": {
+    "64/20": "nwell",
+    "64/22": "shv_nw"
+   },
+   "code": "nw       = input(64, 20)\nshv_nw   = input(64, 22)\nshv_nw.not_interacting(nw).separation(nw, 2.500.um).output(\"NAME\")"
+  },
+  {
+   "id": "0266_hv_dotdash_dotdash",
+   "area": "high voltage",
+   "easy": true,
+   "type": "spacing",
+   "limit_nm": 300,
+   "words": "hv_source/drain must not overlap diff and the spacing to diff must be ≥ 0.300 µm.",
+   "layers": {
+    "65/20": "diff",
+    "65/21": "hv_sd"
+   },
+   "code": "diff     = input(65, 20)\nhv_sd    = input(65, 21)\nhv_sd.separation(diff, 0.300.um).output(\"NAME\")\n(hv_sd & diff).output(\"NAME\")"
+  },
+  {
+   "id": "0267_hv_dotdash_dotdash",
+   "area": "high voltage",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 300,
+   "words": "hv diff resistors/diodes (devices) connected to (interacting) hv_source/drain must not overlap diff and the spacing to diff must be ≥ 0.300 µm.",
+   "layers": {
+    "65/20": "diff",
+    "65/21": "hv_sd",
+    "65/22": "hv_dev"
+   },
+   "code": "diff     = input(65, 20)\nhv_sd    = input(65, 21)\nhv_dev   = input(65, 22)\nhv_dev_con_sd = hv_dev.interacting(hv_sd)\nhv_dev_con_sd.separation(diff, 0.300.um).output(\"NAME\")\n(hv_dev_con_sd & diff).output(\"NAME\")"
+  },
+  {
+   "id": "0270_hv_dotdash_dotdash",
+   "area": "high voltage",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 550,
+   "words": "n+ diff resistors and diodes connected to (interacting) hv_source/drain must not overlap nwell and the spacing to nwell must be ≥ 0.550 µm.",
+   "layers": {
+    "64/20": "nwell",
+    "65/21": "hv_sd",
+    "65/24": "hv_ndev"
+   },
+   "code": "nw       = input(64, 20)\nhv_sd    = input(65, 21)\nhv_ndev  = input(65, 24)\nhv_ndev_con_sd = hv_ndev.interacting(hv_sd)\nhv_ndev_con_sd.separation(nw, 0.550.um).output(\"NAME\")\n(hv_ndev_con_sd & nw).output(\"NAME\")"
+  },
+  {
+   "id": "0271_hv_dotdash_dotdash",
+   "area": "high voltage",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 300,
+   "words": "hvPoly on field (not inside diff) must not overlap diff and the spacing to diff must be ≥ 0.300 µm. (diff butting hvPoly are excluded.)",
+   "layers": {
+    "65/20": "diff",
+    "66/21": "hvp"
+   },
+   "code": "diff     = input(65, 20)\nhvp      = input(66, 21)\nhvp_field      = hvp - diff\nhvp_field.separation(diff, 0.300.um, without_touching_edges).output(\"NAME\")"
+  },
+  {
+   "id": "0272_hv_dotdash_dotdash",
+   "area": "high voltage",
+   "easy": false,
+   "type": "spacing",
+   "limit_nm": 550,
+   "words": "For hvPoly on field (not inside diff) not interacting nwell, the spacing to nwell must be ≥ 0.550 µm. (exempt hvPoly straddling nwell.)",
+   "layers": {
+    "64/20": "nwell",
+    "65/20": "diff",
+    "66/21": "hvp"
+   },
+   "code": "nw       = input(64, 20)\ndiff     = input(65, 20)\nhvp      = input(66, 21)\nhvp_not_straddle_nwell = hvp.inside(nw) + hvp.outside(nw)\nhvp_field      = hvp_not_straddle_nwell - diff\nhvp_field_no_int = hvp_field.not_interacting(nw)\nhvp_field_no_int.separation(nw, 0.550.um).output(\"NAME\")"
+  },
+  {
+   "id": "0273_hv_dotdash_dotdash",
+   "area": "high voltage",
+   "easy": false,
+   "type": "enclosure",
+   "limit_nm": 300,
+   "words": "For hvPoly on field (not inside diff) interacting nwell, the enclosure by nwell must be ≥ 0.300 µm. (exempt hvPoly straddling nwell.)",
+   "layers": {
+    "64/20": "nwell",
+    "65/20": "diff",
+    "66/21": "hvp"
+   },
+   "code": "nw       = input(64, 20)\ndiff     = input(65, 20)\nhvp      = input(66, 21)\nhvp_not_straddle_nwell = hvp.inside(nw) + hvp.outside(nw)\nhvp_field      = hvp_not_straddle_nwell - diff\nhvp_field_int = hvp_field.interacting(nw)\nhvp_field_int.enclosed(nw, 0.300.um).output(\"NAME\")\n(hvp_field_int - nw).output(\"NAME\")"
+  }
+ ],
+ "layouts": [
+  {
+   "id": "0027/ncm_space_lt_1p27um_pass_01",
+   "rule": "0027_other",
+   "label": 0,
+   "shapes": {
+    "95/20": [
+     [
+      0,
+      0,
+      8000,
+      8000
+     ],
+     [
+      9500,
+      0,
+      17500,
+      8000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0027/ncm_space_lt_1p27um_fail_02",
+   "rule": "0027_other",
+   "label": 1,
+   "shapes": {
+    "95/20": [
+     [
+      0,
+      0,
+      8000,
+      8000
+     ],
+     [
+      9000,
+      0,
+      17000,
+      8000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0028/dt_ft_keepout_lt_3um_pass_02",
+   "rule": "0028_other",
+   "label": 0,
+   "shapes": {
+    "67/20": [
+     [
+      0,
+      0,
+      8000,
+      8000
+     ]
+    ],
+    "201/0": [
+     [
+      13000,
+      0,
+      21000,
+      8000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0028/dt_ft_keepout_lt_3um_pass_01",
+   "rule": "0028_other",
+   "label": 0,
+   "shapes": {
+    "67/20": [
+     [
+      0,
+      0,
+      8000,
+      8000
+     ]
+    ],
+    "201/0": [
+     [
+      12000,
+      0,
+      20000,
+      8000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0028/dt_ft_keepout_lt_3um_fail_03",
+   "rule": "0028_other",
+   "label": 1,
+   "shapes": {
+    "68/20": [
+     [
+      0,
+      0,
+      8000,
+      8000
+     ]
+    ],
+    "202/0": [
+     [
+      10900,
+      0,
+      18900,
+      4000
+     ]
+    ],
+    "201/0": [
+     [
+      11000,
+      4000,
+      19000,
+      8000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0028/dt_ft_keepout_lt_3um_fail_02",
+   "rule": "0028_other",
+   "label": 1,
+   "shapes": {
+    "68/20": [
+     [
+      0,
+      0,
+      8000,
+      8000
+     ]
+    ],
+    "202/0": [
+     [
+      10000,
+      0,
+      18000,
+      8000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0048/pim_enc_fuse_lt_12um_pass_02",
+   "rule": "0048_polyimide",
+   "label": 0,
+   "shapes": {
+    "200/0": [
+     [
+      40000,
+      40000,
+      100000,
+      90000
+     ]
+    ],
+    "208/0": [
+     [
+      55000,
+      52000,
+      88000,
+      75000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0048/pim_enc_fuse_lt_12um_fail_02",
+   "rule": "0048_polyimide",
+   "label": 1,
+   "shapes": {
+    "200/0": [
+     [
+      40000,
+      40000,
+      100000,
+      90000
+     ]
+    ],
+    "208/0": [
+     [
+      51999,
+      52000,
+      88000,
+      78000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0050/pim_width_over_padopen_lt_87um_pass_01",
+   "rule": "0050_polyimide",
+   "label": 0,
+   "shapes": {
+    "200/0": [
+     [
+      10000,
+      50000,
+      230000,
+      137000
+     ]
+    ],
+    "211/0": [
+     [
+      0,
+      0,
+      240000,
+      200000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0050/pim_width_over_padopen_lt_87um_pass_02",
+   "rule": "0050_polyimide",
+   "label": 0,
+   "shapes": {
+    "200/0": [
+     [
+      10000,
+      -3000,
+      230000,
+      87000
+     ]
+    ],
+    "211/0": [
+     [
+      0,
+      0,
+      240000,
+      200000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0050/pim_width_over_padopen_lt_87um_fail_01",
+   "rule": "0050_polyimide",
+   "label": 1,
+   "shapes": {
+    "200/0": [
+     [
+      10000,
+      50000,
+      230000,
+      136999
+     ]
+    ],
+    "211/0": [
+     [
+      0,
+      0,
+      240000,
+      200000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0050/pim_width_over_padopen_lt_87um_fail_02",
+   "rule": "0050_polyimide",
+   "label": 1,
+   "shapes": {
+    "200/0": [
+     [
+      10000,
+      -6583,
+      230000,
+      80417
+     ]
+    ],
+    "211/0": [
+     [
+      0,
+      0,
+      240000,
+      200000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0051/pim_enc_lasertgt_lt_30um_pass_01",
+   "rule": "0051_polyimide",
+   "label": 0,
+   "shapes": {
+    "200/0": [
+     [
+      18000,
+      18000,
+      122000,
+      112000
+     ]
+    ],
+    "209/0": [
+     [
+      48000,
+      48000,
+      92000,
+      82000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0051/pim_enc_lasertgt_lt_30um_fail_02",
+   "rule": "0051_polyimide",
+   "label": 1,
+   "shapes": {
+    "200/0": [
+     [
+      22000,
+      22000,
+      118000,
+      108000
+     ]
+    ],
+    "209/0": [
+     [
+      20059,
+      52000,
+      88000,
+      78000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0055/pmm_to_rdl_excl_paddgp0p5_sp_lt_19p16um_pass_02",
+   "rule": "0055_polyimide",
+   "label": 0,
+   "shapes": {
+    "205/0": [
+     [
+      300000,
+      300000,
+      340000,
+      335000
+     ]
+    ],
+    "206/0": [
+     [
+      50000,
+      62000,
+      170000,
+      72000
+     ]
+    ],
+    "207/0": [
+     [
+      0,
+      0,
+      220000,
+      40000
+     ]
+    ],
+    "200/0": [
+     [
+      296000,
+      296000,
+      344000,
+      340000
+     ]
+    ],
+    "201/0": [
+     [
+      290000,
+      290000,
+      350000,
+      345000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0055/pmm_to_rdl_excl_paddgp0p5_sp_lt_19p16um_fail_01",
+   "rule": "0055_polyimide",
+   "label": 1,
+   "shapes": {
+    "205/0": [
+     [
+      300000,
+      300000,
+      340000,
+      335000
+     ]
+    ],
+    "206/0": [
+     [
+      50000,
+      50000,
+      170000,
+      60000
+     ]
+    ],
+    "207/0": [
+     [
+      0,
+      0,
+      220000,
+      40000
+     ]
+    ],
+    "200/0": [
+     [
+      290000,
+      290000,
+      350000,
+      345000
+     ]
+    ],
+    "201/0": [
+     [
+      290000,
+      290000,
+      350000,
+      345000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0058/cap_dg_to_li1_m1_m2_space_lt_1p5um_pass_02",
+   "rule": "0058_vpp_capacitor",
+   "label": 0,
+   "shapes": {
+    "95/0": [
+     [
+      0,
+      0,
+      10000,
+      5000
+     ]
+    ],
+    "67/20": [
+     [
+      12000,
+      0,
+      22000,
+      5000
+     ]
+    ],
+    "64/20": [
+     [
+      -2000,
+      -2000,
+      12000,
+      7000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0058/cap_dg_to_li1_m1_m2_space_lt_1p5um_fail_02",
+   "rule": "0058_vpp_capacitor",
+   "label": 1,
+   "shapes": {
+    "95/0": [
+     [
+      0,
+      0,
+      10000,
+      5000
+     ]
+    ],
+    "67/20": [
+     [
+      10900,
+      0,
+      20900,
+      5000
+     ]
+    ],
+    "64/20": [
+     [
+      -2000,
+      -2000,
+      12000,
+      7000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0060/cap_dg_space_lt_1p5um_pass_02",
+   "rule": "0060_vpp_capacitor",
+   "label": 0,
+   "shapes": {
+    "95/0": [
+     [
+      0,
+      0,
+      10000,
+      5000
+     ],
+     [
+      12000,
+      0,
+      22000,
+      5000
+     ]
+    ],
+    "64/20": [
+     [
+      -2000,
+      -2000,
+      24000,
+      7000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0060/cap_dg_space_lt_1p5um_fail_01",
+   "rule": "0060_vpp_capacitor",
+   "label": 1,
+   "shapes": {
+    "95/0": [
+     [
+      0,
+      0,
+      10000,
+      5000
+     ],
+     [
+      11400,
+      0,
+      21400,
+      5000
+     ]
+    ],
+    "64/20": [
+     [
+      -2000,
+      -2000,
+      23400,
+      7000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0065/dnwell_min_width_lt_3um_pass_02",
+   "rule": "0065_dnwell_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/18": [
+     [
+      0,
+      0,
+      20000,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0065/dnwell_min_width_lt_3um_fail_01",
+   "rule": "0065_dnwell_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/18": [
+     [
+      0,
+      0,
+      20000,
+      2500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0066/dnwell_min_spacing_lt_6p3um_pass_01",
+   "rule": "0066_dnwell_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/18": [
+     [
+      0,
+      0,
+      10000,
+      4000
+     ],
+     [
+      16300,
+      0,
+      26300,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0066/dnwell_min_spacing_lt_6p3um_fail_02",
+   "rule": "0066_dnwell_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/18": [
+     [
+      0,
+      0,
+      10000,
+      4000
+     ],
+     [
+      11000,
+      0,
+      21000,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0070/dnw_enc_by_nwell_lt_0p4um_pass_02",
+   "rule": "0070_nwell_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      4200,
+      4200,
+      11800,
+      11800
+     ]
+    ],
+    "64/18": [
+     [
+      5000,
+      5000,
+      11000,
+      11000
+     ]
+    ],
+    "66/44": [
+     [
+      4700,
+      4700,
+      5200,
+      5200
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0070/dnw_enc_by_nwell_lt_0p4um_fail_02",
+   "rule": "0070_nwell_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      4800,
+      4800,
+      11200,
+      11200
+     ]
+    ],
+    "64/18": [
+     [
+      5000,
+      5000,
+      11000,
+      11000
+     ]
+    ],
+    "66/44": [
+     [
+      5300,
+      5300,
+      5800,
+      5800
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0071/nwell_space_lt_1p27um_pass_02",
+   "rule": "0071_nwell_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      0,
+      0,
+      3000,
+      6000
+     ],
+     [
+      5000,
+      0,
+      8000,
+      6000
+     ]
+    ],
+    "66/44": [
+     [
+      500,
+      500,
+      1000,
+      1000
+     ],
+     [
+      5500,
+      500,
+      6000,
+      1000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0071/nwell_space_lt_1p27um_fail_01",
+   "rule": "0071_nwell_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      0,
+      0,
+      3000,
+      6000
+     ],
+     [
+      4000,
+      0,
+      7000,
+      6000
+     ]
+    ],
+    "66/44": [
+     [
+      500,
+      500,
+      1000,
+      1000
+     ],
+     [
+      4500,
+      500,
+      5000,
+      1000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0072/nwell_to_dnwell_space_lt_4p5um_pass_02",
+   "rule": "0072_nwell_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      0,
+      0,
+      6000,
+      6000
+     ],
+     [
+      11000,
+      -1000,
+      19000,
+      7000
+     ]
+    ],
+    "64/18": [
+     [
+      12000,
+      0,
+      18000,
+      6000
+     ]
+    ],
+    "66/44": [
+     [
+      500,
+      500,
+      1000,
+      1000
+     ],
+     [
+      15000,
+      2000,
+      16000,
+      3000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0072/nwell_to_dnwell_space_lt_4p5um_pass_01",
+   "rule": "0072_nwell_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      0,
+      0,
+      6000,
+      6000
+     ],
+     [
+      10020,
+      -470,
+      17000,
+      6510
+     ]
+    ],
+    "64/18": [
+     [
+      10500,
+      0,
+      16500,
+      6000
+     ]
+    ],
+    "66/44": [
+     [
+      500,
+      500,
+      1000,
+      1000
+     ],
+     [
+      16020,
+      -250,
+      16810,
+      540
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0072/nwell_to_dnwell_space_lt_4p5um_fail_01",
+   "rule": "0072_nwell_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      0,
+      0,
+      6000,
+      6000
+     ],
+     [
+      8000,
+      -1000,
+      16000,
+      7000
+     ]
+    ],
+    "64/18": [
+     [
+      9000,
+      0,
+      15000,
+      6000
+     ]
+    ],
+    "66/44": [
+     [
+      500,
+      500,
+      1000,
+      1000
+     ],
+     [
+      8000,
+      -1000,
+      9000,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0072/nwell_to_dnwell_space_lt_4p5um_fail_02",
+   "rule": "0072_nwell_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      0,
+      0,
+      5000,
+      6000
+     ],
+     [
+      6510,
+      -760,
+      14000,
+      6530
+     ]
+    ],
+    "64/18": [
+     [
+      7000,
+      0,
+      13000,
+      6000
+     ]
+    ],
+    "66/44": [
+     [
+      500,
+      500,
+      1000,
+      1000
+     ],
+     [
+      6620,
+      -630,
+      7500,
+      -230
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0079/pfet_not_enclosed_by_hvtp_0p180um_pass_02",
+   "rule": "0079_hvtp_dotdash",
+   "label": 0,
+   "shapes": {
+    "91/0": [
+     [
+      0,
+      0,
+      6000,
+      4000
+     ]
+    ],
+    "122/0": [
+     [
+      250,
+      250,
+      5750,
+      3750
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0079/pfet_not_enclosed_by_hvtp_0p180um_fail_04",
+   "rule": "0079_hvtp_dotdash",
+   "label": 1,
+   "shapes": {
+    "91/0": [
+     [
+      1000,
+      3000,
+      5000,
+      4500
+     ]
+    ],
+    "122/0": [
+     [
+      100,
+      100,
+      5900,
+      3900
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0080/hvtp_width_lt_0p380um_pass_01",
+   "rule": "0080_hvtp_dotdash",
+   "label": 0,
+   "shapes": {
+    "91/0": [
+     [
+      0,
+      0,
+      10000,
+      400
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0080/hvtp_width_lt_0p380um_fail_01",
+   "rule": "0080_hvtp_dotdash",
+   "label": 1,
+   "shapes": {
+    "91/0": [
+     [
+      0,
+      0,
+      10000,
+      300
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0082/pfet_to_hvtp_space_lt_0p180um_pass_01",
+   "rule": "0082_hvtp_dotdash",
+   "label": 0,
+   "shapes": {
+    "91/0": [
+     [
+      0,
+      0,
+      2000,
+      3000
+     ]
+    ],
+    "122/0": [
+     [
+      2200,
+      0,
+      4200,
+      3000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0082/pfet_to_hvtp_space_lt_0p180um_fail_01",
+   "rule": "0082_hvtp_dotdash",
+   "label": 1,
+   "shapes": {
+    "91/0": [
+     [
+      0,
+      0,
+      2000,
+      3000
+     ]
+    ],
+    "122/0": [
+     [
+      2100,
+      0,
+      4100,
+      3000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0093/lvtn_to_nwell_in_ce_space_lt_0p380um_pass_01",
+   "rule": "0093_lvtn_dotdash",
+   "label": 0,
+   "shapes": {
+    "125/20": [
+     [
+      10380,
+      2000,
+      11380,
+      10000
+     ]
+    ],
+    "64/20": [
+     [
+      2000,
+      2000,
+      10000,
+      10000
+     ]
+    ],
+    "81/10": [
+     [
+      0,
+      0,
+      30000,
+      20000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0093/lvtn_to_nwell_in_ce_space_lt_0p380um_fail_02",
+   "rule": "0093_lvtn_dotdash",
+   "label": 1,
+   "shapes": {
+    "125/20": [
+     [
+      10100,
+      2000,
+      11100,
+      10000
+     ]
+    ],
+    "64/20": [
+     [
+      2000,
+      2000,
+      10000,
+      10000
+     ]
+    ],
+    "81/10": [
+     [
+      0,
+      0,
+      30000,
+      20000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0095/lvtn_space_lt_0p380um_pass_01",
+   "rule": "0095_lvtn_dotdash",
+   "label": 0,
+   "shapes": {
+    "125/20": [
+     [
+      60,
+      -10,
+      1060,
+      5990
+     ],
+     [
+      1440,
+      -20,
+      2440,
+      5980
+     ]
+    ],
+    "64/20": [
+     [
+      -500,
+      -500,
+      2900,
+      6500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0095/lvtn_space_lt_0p380um_pass_02",
+   "rule": "0095_lvtn_dotdash",
+   "label": 0,
+   "shapes": {
+    "125/20": [
+     [
+      0,
+      0,
+      1000,
+      6000
+     ],
+     [
+      1500,
+      0,
+      2500,
+      6000
+     ]
+    ],
+    "64/20": [
+     [
+      -480,
+      -500,
+      3000,
+      6500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0095/lvtn_space_lt_0p380um_fail_02",
+   "rule": "0095_lvtn_dotdash",
+   "label": 1,
+   "shapes": {
+    "125/20": [
+     [
+      0,
+      0,
+      1000,
+      6000
+     ],
+     [
+      1100,
+      0,
+      2100,
+      6000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0095/lvtn_space_lt_0p380um_fail_01",
+   "rule": "0095_lvtn_dotdash",
+   "label": 1,
+   "shapes": {
+    "125/20": [
+     [
+      -170,
+      -10,
+      830,
+      5990
+     ],
+     [
+      1200,
+      0,
+      2200,
+      6000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0104/diff_tap_space_lt_0p270um_pass_03",
+   "rule": "0104_difftap_dotdash",
+   "label": 0,
+   "shapes": {
+    "65/5": [
+     [
+      770,
+      0,
+      1500,
+      2000
+     ],
+     [
+      0,
+      0,
+      500,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0104/diff_tap_space_lt_0p270um_fail_02",
+   "rule": "0104_difftap_dotdash",
+   "label": 1,
+   "shapes": {
+    "65/20": [
+     [
+      0,
+      0,
+      250,
+      2000
+     ]
+    ],
+    "65/5": [
+     [
+      519,
+      0,
+      1000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0109/diff_or_tap_width_lt_0p150um_pass_02",
+   "rule": "0109_difftap_dotdash",
+   "label": 0,
+   "shapes": {
+    "65/5": [
+     [
+      0,
+      0,
+      6000,
+      150
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0109/diff_or_tap_width_lt_0p150um_pass_01",
+   "rule": "0109_difftap_dotdash",
+   "label": 0,
+   "shapes": {
+    "65/20": [
+     [
+      0,
+      0,
+      6000,
+      150
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0109/diff_or_tap_width_lt_0p150um_fail_02",
+   "rule": "0109_difftap_dotdash",
+   "label": 1,
+   "shapes": {
+    "65/5": [
+     [
+      0,
+      0,
+      6000,
+      149
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0109/diff_or_tap_width_lt_0p150um_fail_01",
+   "rule": "0109_difftap_dotdash",
+   "label": 1,
+   "shapes": {
+    "65/20": [
+     [
+      0,
+      0,
+      6000,
+      149
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0110/tunm_enc_lt_0p095um_over_poly_and_diff_pass_02",
+   "rule": "0110_tunm_dotdash",
+   "label": 0,
+   "shapes": {
+    "91/20": [
+     [
+      3000,
+      3000,
+      7000,
+      7000
+     ]
+    ],
+    "64/18": [
+     [
+      0,
+      0,
+      10000,
+      10000
+     ]
+    ],
+    "66/20": [
+     [
+      3095,
+      3095,
+      7900,
+      8300
+     ]
+    ],
+    "85/0": [
+     [
+      3000,
+      3000,
+      7000,
+      7000
+     ]
+    ],
+    "65/20": [
+     [
+      2200,
+      1800,
+      6900,
+      6900
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0110/tunm_enc_lt_0p095um_over_poly_and_diff_fail_04",
+   "rule": "0110_tunm_dotdash",
+   "label": 1,
+   "shapes": {
+    "91/20": [
+     [
+      3000,
+      3000,
+      7000,
+      7000
+     ]
+    ],
+    "64/18": [
+     [
+      0,
+      0,
+      10000,
+      10000
+     ]
+    ],
+    "66/20": [
+     [
+      3095,
+      3095,
+      7400,
+      6900
+     ]
+    ],
+    "85/0": [
+     [
+      3000,
+      3000,
+      7000,
+      7000
+     ]
+    ],
+    "65/20": [
+     [
+      2800,
+      3100,
+      7000,
+      6900
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0114/tunm_to_poly_and_diff_outside_lt_0p095um_pass_02",
+   "rule": "0114_tunm_dotdash",
+   "label": 0,
+   "shapes": {
+    "91/20": [
+     [
+      3000,
+      3000,
+      7000,
+      7000
+     ]
+    ],
+    "64/18": [
+     [
+      0,
+      0,
+      10000,
+      10000
+     ]
+    ],
+    "66/20": [
+     [
+      3000,
+      7095,
+      7000,
+      8500
+     ]
+    ],
+    "85/0": [
+     [
+      3000,
+      3000,
+      7000,
+      7000
+     ]
+    ],
+    "65/20": [
+     [
+      2867,
+      7095,
+      7307,
+      8498
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0114/tunm_to_poly_and_diff_outside_lt_0p095um_fail_01",
+   "rule": "0114_tunm_dotdash",
+   "label": 1,
+   "shapes": {
+    "91/20": [
+     [
+      3000,
+      3000,
+      7000,
+      7000
+     ]
+    ],
+    "64/18": [
+     [
+      0,
+      0,
+      10000,
+      10000
+     ]
+    ],
+    "65/20": [
+     [
+      3000,
+      7094,
+      7000,
+      9000
+     ]
+    ],
+    "85/0": [
+     [
+      3000,
+      3000,
+      7000,
+      7000
+     ]
+    ],
+    "66/20": [
+     [
+      2737,
+      7094,
+      7103,
+      8971
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0122/rpm_width_lt_1p27um_pass_02",
+   "rule": "0122_rpm_dotdash",
+   "label": 0,
+   "shapes": {
+    "78/0": [
+     [
+      0,
+      0,
+      10000,
+      1275
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0122/rpm_width_lt_1p27um_pass_01",
+   "rule": "0122_rpm_dotdash",
+   "label": 0,
+   "shapes": {
+    "78/0": [
+     [
+      0,
+      0,
+      10000,
+      1270
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0122/rpm_width_lt_1p27um_fail_02",
+   "rule": "0122_rpm_dotdash",
+   "label": 1,
+   "shapes": {
+    "78/0": [
+     [
+      0,
+      0,
+      10000,
+      1265
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0122/rpm_width_lt_1p27um_fail_01",
+   "rule": "0122_rpm_dotdash",
+   "label": 1,
+   "shapes": {
+    "78/0": [
+     [
+      0,
+      0,
+      10000,
+      1269
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0124/rpm_to_poly_space_lt_0p20um_pass_01",
+   "rule": "0124_rpm_dotdash",
+   "label": 0,
+   "shapes": {
+    "66/20": [
+     [
+      5200,
+      0,
+      10000,
+      5000
+     ]
+    ],
+    "78/0": [
+     [
+      0,
+      0,
+      5000,
+      5000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0124/rpm_to_poly_space_lt_0p20um_fail_02",
+   "rule": "0124_rpm_dotdash",
+   "label": 1,
+   "shapes": {
+    "66/20": [
+     [
+      5195,
+      0,
+      10000,
+      5000
+     ]
+    ],
+    "78/0": [
+     [
+      0,
+      0,
+      5000,
+      5000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0125/rpm_space_lt_0p84um_pass_01",
+   "rule": "0125_rpm_dotdash",
+   "label": 0,
+   "shapes": {
+    "78/0": [
+     [
+      0,
+      0,
+      10000,
+      2000
+     ],
+     [
+      0,
+      2840,
+      10000,
+      5000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0125/rpm_space_lt_0p84um_fail_01",
+   "rule": "0125_rpm_dotdash",
+   "label": 1,
+   "shapes": {
+    "78/0": [
+     [
+      0,
+      0,
+      10000,
+      2000
+     ],
+     [
+      0,
+      2839,
+      10000,
+      5000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0156/licon_diff_enc_lt_0p04um_pass_01",
+   "rule": "0156_licon_dotdash",
+   "label": 0,
+   "shapes": {
+    "66/44": [
+     [
+      4895,
+      4895,
+      5105,
+      5105
+     ]
+    ],
+    "67/20": [
+     [
+      0,
+      0,
+      10000,
+      10000
+     ]
+    ],
+    "65/20": [
+     [
+      4855,
+      4855,
+      5145,
+      5145
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0156/licon_diff_enc_lt_0p04um_fail_01",
+   "rule": "0156_licon_dotdash",
+   "label": 1,
+   "shapes": {
+    "66/44": [
+     [
+      4898,
+      4935,
+      5068,
+      5105
+     ]
+    ],
+    "67/20": [
+     [
+      0,
+      0,
+      10000,
+      10000
+     ]
+    ],
+    "65/20": [
+     [
+      4860,
+      4895,
+      5109,
+      5145
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0159/poly_licon_to_psdm_space_lt_0p11um_pass_01",
+   "rule": "0159_licon_dotdash",
+   "label": 0,
+   "shapes": {
+    "66/44": [
+     [
+      4915,
+      4915,
+      5085,
+      5085
+     ]
+    ],
+    "67/20": [
+     [
+      0,
+      0,
+      20000,
+      10000
+     ]
+    ],
+    "66/20": [
+     [
+      3500,
+      3500,
+      6500,
+      6500
+     ]
+    ],
+    "95/20": [
+     [
+      3200,
+      3200,
+      6800,
+      6800
+     ]
+    ],
+    "94/20": [
+     [
+      5235,
+      4000,
+      6235,
+      6000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0159/poly_licon_to_psdm_space_lt_0p11um_fail_02",
+   "rule": "0159_licon_dotdash",
+   "label": 1,
+   "shapes": {
+    "66/44": [
+     [
+      4915,
+      4915,
+      5085,
+      5085
+     ]
+    ],
+    "67/20": [
+     [
+      0,
+      0,
+      20000,
+      10000
+     ]
+    ],
+    "66/20": [
+     [
+      3500,
+      3500,
+      6500,
+      6500
+     ]
+    ],
+    "95/20": [
+     [
+      3200,
+      3200,
+      6800,
+      6800
+     ]
+    ],
+    "94/20": [
+     [
+      5069,
+      4000,
+      6175,
+      6000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0161/licon_space_lt_0p17um_pass_02",
+   "rule": "0161_licon_dotdash",
+   "label": 0,
+   "shapes": {
+    "66/44": [
+     [
+      3915,
+      4915,
+      4085,
+      5085
+     ],
+     [
+      4335,
+      4915,
+      4505,
+      5085
+     ]
+    ],
+    "67/20": [
+     [
+      0,
+      0,
+      20000,
+      10000
+     ]
+    ],
+    "65/20": [
+     [
+      0,
+      0,
+      20000,
+      10000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0161/licon_space_lt_0p17um_fail_02",
+   "rule": "0161_licon_dotdash",
+   "label": 1,
+   "shapes": {
+    "66/44": [
+     [
+      3915,
+      4915,
+      4085,
+      5085
+     ],
+     [
+      4205,
+      4915,
+      4375,
+      5085
+     ]
+    ],
+    "67/20": [
+     [
+      0,
+      0,
+      20000,
+      10000
+     ]
+    ],
+    "65/20": [
+     [
+      0,
+      0,
+      20000,
+      10000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0182/m1_space_lt_0p14um_pass_01",
+   "rule": "0182_m1_dotdash",
+   "label": 0,
+   "shapes": {
+    "68/20": [
+     [
+      0,
+      0,
+      300,
+      2000
+     ],
+     [
+      440,
+      0,
+      740,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0182/m1_space_lt_0p14um_fail_02",
+   "rule": "0182_m1_dotdash",
+   "label": 1,
+   "shapes": {
+    "68/20": [
+     [
+      0,
+      0,
+      300,
+      2000
+     ],
+     [
+      430,
+      0,
+      730,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0192/via1_m2_enc_lt_0p055um_pass_01",
+   "rule": "0192_m2_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "69/20": [
+     [
+      945,
+      945,
+      1255,
+      1255
+     ]
+    ],
+    "70/44": [
+     [
+      1000,
+      1000,
+      1200,
+      1200
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0192/via1_m2_enc_lt_0p055um_fail_02",
+   "rule": "0192_m2_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "69/20": [
+     [
+      945,
+      945,
+      1255,
+      1255
+     ]
+    ],
+    "70/44": [
+     [
+      900,
+      1000,
+      1100,
+      1200
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0196/m2_space_lt_0p14um_pass_05",
+   "rule": "0196_m2_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "69/20": [
+     [
+      0,
+      0,
+      500,
+      4000
+     ],
+     [
+      640,
+      0,
+      1200,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0196/m2_space_lt_0p14um_fail_02",
+   "rule": "0196_m2_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "69/20": [
+     [
+      0,
+      0,
+      500,
+      4000
+     ],
+     [
+      635,
+      0,
+      1200,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0198/via2_m2_enc_lt_0p040um_al_pass_01",
+   "rule": "0198_via2_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "74/44": [
+     [
+      0,
+      0,
+      200,
+      200
+     ]
+    ],
+    "69/20": [
+     [
+      -40,
+      -40,
+      240,
+      240
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0198/via2_m2_enc_lt_0p040um_al_fail_02",
+   "rule": "0198_via2_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "74/44": [
+     [
+      0,
+      0,
+      200,
+      200
+     ]
+    ],
+    "69/20": [
+     [
+      100,
+      -80,
+      380,
+      200
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0199/via2_1p5um_in_mt_m2_enc_lt_0p140um_pass_01",
+   "rule": "0199_via2_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "74/44": [
+     [
+      -750,
+      -750,
+      750,
+      750
+     ]
+    ],
+    "69/20": [
+     [
+      -890,
+      -890,
+      890,
+      890
+     ]
+    ],
+    "82/0": [
+     [
+      -10000,
+      -10000,
+      11500,
+      11500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0199/via2_1p5um_in_mt_m2_enc_lt_0p140um_pass_05",
+   "rule": "0199_via2_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "74/44": [
+     [
+      -400,
+      600,
+      -200,
+      800
+     ]
+    ],
+    "69/20": [
+     [
+      -895,
+      -890,
+      890,
+      890
+     ]
+    ],
+    "82/0": [
+     [
+      -10000,
+      -10000,
+      11500,
+      11500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0199/via2_1p5um_in_mt_m2_enc_lt_0p140um_fail_01",
+   "rule": "0199_via2_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "74/44": [
+     [
+      -750,
+      -750,
+      750,
+      750
+     ]
+    ],
+    "69/20": [
+     [
+      -2530,
+      -880,
+      -750,
+      900
+     ]
+    ],
+    "82/0": [
+     [
+      -10000,
+      -10000,
+      11500,
+      11500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0199/via2_1p5um_in_mt_m2_enc_lt_0p140um_fail_03",
+   "rule": "0199_via2_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "74/44": [
+     [
+      -750,
+      -750,
+      750,
+      750
+     ]
+    ],
+    "69/20": [
+     [
+      -885,
+      -890,
+      890,
+      890
+     ]
+    ],
+    "82/0": [
+     [
+      -10000,
+      -10000,
+      11500,
+      11500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0200/via2_to_via2_space_lt_0p200um_al_pass_01",
+   "rule": "0200_via2_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "74/44": [
+     [
+      0,
+      0,
+      200,
+      200
+     ],
+     [
+      400,
+      0,
+      600,
+      200
+     ]
+    ],
+    "69/20": [
+     [
+      -200,
+      -200,
+      420,
+      420
+     ],
+     [
+      200,
+      -200,
+      820,
+      420
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0200/via2_to_via2_space_lt_0p200um_al_pass_02",
+   "rule": "0200_via2_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "74/44": [
+     [
+      0,
+      0,
+      200,
+      200
+     ],
+     [
+      405,
+      0,
+      605,
+      200
+     ]
+    ],
+    "69/20": [
+     [
+      -200,
+      -200,
+      420,
+      420
+     ],
+     [
+      200,
+      -200,
+      820,
+      420
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0200/via2_to_via2_space_lt_0p200um_al_fail_02",
+   "rule": "0200_via2_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "74/44": [
+     [
+      0,
+      0,
+      200,
+      200
+     ],
+     [
+      390,
+      0,
+      590,
+      200
+     ]
+    ],
+    "69/20": [
+     [
+      -200,
+      -200,
+      420,
+      420
+     ],
+     [
+      200,
+      -200,
+      820,
+      420
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0200/via2_to_via2_space_lt_0p200um_al_fail_01",
+   "rule": "0200_via2_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "74/44": [
+     [
+      0,
+      0,
+      200,
+      200
+     ],
+     [
+      395,
+      0,
+      595,
+      200
+     ]
+    ],
+    "69/20": [
+     [
+      -200,
+      -200,
+      420,
+      420
+     ],
+     [
+      200,
+      -200,
+      820,
+      420
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0208/indm_width_lt_2p5um_pass_02",
+   "rule": "0208_indm_dotdash",
+   "label": 0,
+   "shapes": {
+    "90/20": [
+     [
+      0,
+      0,
+      2501,
+      2500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0208/indm_width_lt_2p5um_fail_01",
+   "rule": "0208_indm_dotdash",
+   "label": 1,
+   "shapes": {
+    "90/20": [
+     [
+      0,
+      0,
+      10000,
+      2499
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0216/via3_m4_enc_al_lt_0p065um_pass_02",
+   "rule": "0216_m4_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "74/20": [
+     [
+      -166,
+      -500,
+      165,
+      500
+     ]
+    ],
+    "75/44": [
+     [
+      -100,
+      -100,
+      100,
+      100
+     ]
+    ],
+    "74/6": [
+     [
+      0,
+      -100,
+      100,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0216/via3_m4_enc_al_lt_0p065um_fail_03",
+   "rule": "0216_m4_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "74/20": [
+     [
+      -164,
+      -500,
+      165,
+      500
+     ]
+    ],
+    "75/44": [
+     [
+      -100,
+      -100,
+      100,
+      100
+     ]
+    ],
+    "74/6": [
+     [
+      0,
+      -100,
+      100,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0217/m4_min_space_lt_0p300um_pass_01",
+   "rule": "0217_m4_dotdash_AL",
+   "label": 0,
+   "shapes": {
+    "74/20": [
+     [
+      0,
+      0,
+      3000,
+      500
+     ],
+     [
+      0,
+      800,
+      3000,
+      1300
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0217/m4_min_space_lt_0p300um_fail_02",
+   "rule": "0217_m4_dotdash_AL",
+   "label": 1,
+   "shapes": {
+    "74/20": [
+     [
+      0,
+      0,
+      3000,
+      500
+     ],
+     [
+      0,
+      790,
+      3000,
+      1290
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0220/m5_width_lt_1p60um_pass_01",
+   "rule": "0220_m5_dotdash",
+   "label": 0,
+   "shapes": {
+    "76/20": [
+     [
+      0,
+      0,
+      20000,
+      1600
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0220/m5_width_lt_1p60um_fail_01",
+   "rule": "0220_m5_dotdash",
+   "label": 1,
+   "shapes": {
+    "76/20": [
+     [
+      0,
+      0,
+      20000,
+      1599
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0221/m5_space_lt_1p60um_pass_02",
+   "rule": "0221_m5_dotdash",
+   "label": 0,
+   "shapes": {
+    "76/20": [
+     [
+      0,
+      0,
+      2000,
+      20000
+     ],
+     [
+      3601,
+      0,
+      6000,
+      20000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0221/m5_space_lt_1p60um_fail_01",
+   "rule": "0221_m5_dotdash",
+   "label": 1,
+   "shapes": {
+    "76/20": [
+     [
+      0,
+      0,
+      2000,
+      20000
+     ],
+     [
+      3599,
+      0,
+      5200,
+      20000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0226/pad_dg_space_lt_1p270um_pass_02",
+   "rule": "0226_pad_dotdash",
+   "label": 0,
+   "shapes": {
+    "89/20": [
+     [
+      0,
+      0,
+      10000,
+      10000
+     ],
+     [
+      12000,
+      0,
+      22000,
+      10000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0226/pad_dg_space_lt_1p270um_fail_02",
+   "rule": "0226_pad_dotdash",
+   "label": 1,
+   "shapes": {
+    "89/20": [
+     [
+      0,
+      0,
+      10000,
+      10000
+     ],
+     [
+      10500,
+      0,
+      20500,
+      10000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0239/hvnwell_nwell_space_lt_2um_diff_nets_pass_01",
+   "rule": "0239_hvnwell_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/21": [
+     [
+      0,
+      0,
+      20000,
+      2000
+     ]
+    ],
+    "64/20": [
+     [
+      0,
+      4000,
+      20000,
+      6000
+     ],
+     [
+      0,
+      -4000,
+      20000,
+      -2000
+     ]
+    ],
+    "97/0": [
+     [
+      0,
+      2000,
+      2000,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0239/hvnwell_nwell_space_lt_2um_diff_nets_pass_03",
+   "rule": "0239_hvnwell_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/21": [
+     [
+      0,
+      0,
+      20000,
+      2000
+     ]
+    ],
+    "64/20": [
+     [
+      0,
+      4000,
+      20000,
+      6000
+     ],
+     [
+      0,
+      -4000,
+      20000,
+      -2001
+     ]
+    ],
+    "97/0": [
+     [
+      0,
+      2000,
+      2000,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0239/hvnwell_nwell_space_lt_2um_diff_nets_fail_02",
+   "rule": "0239_hvnwell_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/21": [
+     [
+      0,
+      0,
+      20000,
+      2000
+     ]
+    ],
+    "64/20": [
+     [
+      0,
+      4000,
+      20000,
+      6000
+     ],
+     [
+      0,
+      -4000,
+      20000,
+      -1998
+     ]
+    ],
+    "97/0": [
+     [
+      0,
+      2000,
+      2000,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0239/hvnwell_nwell_space_lt_2um_diff_nets_fail_01",
+   "rule": "0239_hvnwell_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/21": [
+     [
+      0,
+      0,
+      20000,
+      2000
+     ]
+    ],
+    "64/20": [
+     [
+      0,
+      4000,
+      20000,
+      6000
+     ],
+     [
+      0,
+      -4000,
+      20000,
+      -1999
+     ]
+    ],
+    "97/0": [
+     [
+      0,
+      2000,
+      2000,
+      4000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0259/hvntm_space_lt_0p700um_pass_01",
+   "rule": "0259_hvntm_dotdash",
+   "label": 0,
+   "shapes": {
+    "93/20": [
+     [
+      5000,
+      5000,
+      20000,
+      7000
+     ],
+     [
+      20700,
+      5000,
+      36000,
+      7000
+     ]
+    ],
+    "94/20": [
+     [
+      0,
+      0,
+      60000,
+      40000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0259/hvntm_space_lt_0p700um_fail_01",
+   "rule": "0259_hvntm_dotdash",
+   "label": 1,
+   "shapes": {
+    "93/20": [
+     [
+      5000,
+      5000,
+      20000,
+      7000
+     ],
+     [
+      20699,
+      5000,
+      35400,
+      7000
+     ]
+    ],
+    "94/20": [
+     [
+      0,
+      0,
+      60000,
+      40000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0261/hv_poly_over_diff_width_lt_0p50um_pass_01",
+   "rule": "0261_hvpoly_dotdash",
+   "label": 0,
+   "shapes": {
+    "66/20": [
+     [
+      2000,
+      2000,
+      14000,
+      2500
+     ]
+    ],
+    "65/20": [
+     [
+      2000,
+      2000,
+      14000,
+      2600
+     ]
+    ],
+    "85/0": [
+     [
+      0,
+      0,
+      20000,
+      12000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0261/hv_poly_over_diff_width_lt_0p50um_fail_01",
+   "rule": "0261_hvpoly_dotdash",
+   "label": 1,
+   "shapes": {
+    "66/20": [
+     [
+      2000,
+      2000,
+      14000,
+      2499
+     ]
+    ],
+    "65/20": [
+     [
+      2000,
+      2000,
+      14000,
+      2499
+     ]
+    ],
+    "85/0": [
+     [
+      0,
+      0,
+      20000,
+      12000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0265/shv_nwell_to_nwell_space_lt_2p50um_pass_03",
+   "rule": "0265_hv_dotdash_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      2000,
+      0,
+      4199,
+      2000
+     ]
+    ],
+    "64/22": [
+     [
+      0,
+      0,
+      2000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0265/shv_nwell_to_nwell_space_lt_2p50um_fail_02",
+   "rule": "0265_hv_dotdash_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      3500,
+      0,
+      5500,
+      2000
+     ]
+    ],
+    "64/22": [
+     [
+      0,
+      0,
+      2000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0266/hv_sd_to_diff_space_lt_0p30um_pass_02",
+   "rule": "0266_hv_dotdash_dotdash",
+   "label": 0,
+   "shapes": {
+    "65/20": [
+     [
+      2301,
+      0,
+      4300,
+      2000
+     ]
+    ],
+    "65/21": [
+     [
+      0,
+      0,
+      2000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0266/hv_sd_to_diff_space_lt_0p30um_fail_02",
+   "rule": "0266_hv_dotdash_dotdash",
+   "label": 1,
+   "shapes": {
+    "65/20": [
+     [
+      2000,
+      0,
+      4300,
+      2000
+     ]
+    ],
+    "65/21": [
+     [
+      0,
+      0,
+      2000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0267/hv_dev_to_diff_space_lt_0p30um_pass_02",
+   "rule": "0267_hv_dotdash_dotdash",
+   "label": 0,
+   "shapes": {
+    "65/20": [
+     [
+      2301,
+      0,
+      4000,
+      2000
+     ]
+    ],
+    "65/22": [
+     [
+      0,
+      0,
+      2000,
+      2000
+     ]
+    ],
+    "65/21": [
+     [
+      500,
+      1500,
+      1500,
+      2500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0267/hv_dev_to_diff_space_lt_0p30um_fail_03",
+   "rule": "0267_hv_dotdash_dotdash",
+   "label": 1,
+   "shapes": {
+    "65/20": [
+     [
+      2299,
+      0,
+      4000,
+      2000
+     ]
+    ],
+    "65/22": [
+     [
+      0,
+      0,
+      2000,
+      2000
+     ]
+    ],
+    "65/21": [
+     [
+      500,
+      1500,
+      1500,
+      2500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0270/hv_ndev_to_nwell_space_lt_0p55um_pass_02",
+   "rule": "0270_hv_dotdash_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      2551,
+      0,
+      4300,
+      2000
+     ]
+    ],
+    "65/24": [
+     [
+      0,
+      0,
+      2000,
+      2000
+     ]
+    ],
+    "65/21": [
+     [
+      500,
+      1500,
+      1500,
+      2500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0270/hv_ndev_to_nwell_space_lt_0p55um_fail_02",
+   "rule": "0270_hv_dotdash_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      2000,
+      0,
+      4000,
+      2000
+     ]
+    ],
+    "65/24": [
+     [
+      0,
+      0,
+      2000,
+      2000
+     ]
+    ],
+    "65/21": [
+     [
+      500,
+      1500,
+      1500,
+      2500
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0271/hvpoly_field_to_diff_space_lt_0p30um_pass_04",
+   "rule": "0271_hv_dotdash_dotdash",
+   "label": 0,
+   "shapes": {
+    "65/20": [
+     [
+      3000,
+      0,
+      6250,
+      2000
+     ]
+    ],
+    "66/21": [
+     [
+      0,
+      0,
+      3100,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0271/hvpoly_field_to_diff_space_lt_0p30um_fail_02",
+   "rule": "0271_hv_dotdash_dotdash",
+   "label": 1,
+   "shapes": {
+    "65/20": [
+     [
+      3299,
+      0,
+      6250,
+      2000
+     ]
+    ],
+    "66/21": [
+     [
+      0,
+      0,
+      3000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0272/hvpoly_field_to_nwell_space_lt_0p55um_pass_01",
+   "rule": "0272_hv_dotdash_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      3550,
+      -1000,
+      9650,
+      3000
+     ]
+    ],
+    "66/21": [
+     [
+      0,
+      0,
+      3000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0272/hvpoly_field_to_nwell_space_lt_0p55um_pass_02",
+   "rule": "0272_hv_dotdash_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      3551,
+      -1000,
+      10000,
+      3000
+     ]
+    ],
+    "66/21": [
+     [
+      0,
+      0,
+      3000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0272/hvpoly_field_to_nwell_space_lt_0p55um_fail_01",
+   "rule": "0272_hv_dotdash_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      3549,
+      -1000,
+      9500,
+      3000
+     ]
+    ],
+    "66/21": [
+     [
+      0,
+      0,
+      3000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0272/hvpoly_field_to_nwell_space_lt_0p55um_fail_02",
+   "rule": "0272_hv_dotdash_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      3450,
+      -1000,
+      9450,
+      3000
+     ]
+    ],
+    "66/21": [
+     [
+      0,
+      0,
+      3000,
+      2000
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0273/hvpoly_field_nwell_enc_lt_0p30um_pass_03",
+   "rule": "0273_hv_dotdash_dotdash",
+   "label": 0,
+   "shapes": {
+    "64/20": [
+     [
+      0,
+      0,
+      10000,
+      8000
+     ]
+    ],
+    "66/21": [
+     [
+      -200,
+      300,
+      9700,
+      7700
+     ]
+    ]
+   }
+  },
+  {
+   "id": "0273/hvpoly_field_nwell_enc_lt_0p30um_fail_02",
+   "rule": "0273_hv_dotdash_dotdash",
+   "label": 1,
+   "shapes": {
+    "64/20": [
+     [
+      0,
+      0,
+      10000,
+      8000
+     ]
+    ],
+    "66/21": [
+     [
+      0,
+      300,
+      9700,
+      7700
+     ]
+    ]
+   }
+  }
+ ]
+}

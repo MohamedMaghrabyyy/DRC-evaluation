@@ -10,7 +10,7 @@ KLayout runs `rules.drc` to get every correct answer, and the LLM is tested on t
 
 DRC-Eval checks LLM explanations and pass/fail predictions about chip design rules (width, spacing, enclosure) against KLayout's DRC engine.
 
-As of 2026-12-25, `checker.py`, `layouts.py`, `test_checker.py`, `rules.drc`, `export_layouts.py`, `server.py`, `prompts.py`, `explain.py`, `run_eval.py` and their tests are built. `report.py` is built too. The full run of 450 answers is saved in `results/answers.jsonl`, and every row of `results/failures.csv` has a root cause drafted by Claude, waiting for the user's review. The all-rules test (every rule in each question) is built and run too: 450 answers in `results/answers_all_rules.jsonl`, and `results/failures_all_rules.csv` has no root causes yet. The other-rules test (the two rules per layout the first run left out, one per question) is run too: 900 answers in `results/answers_other_rules.jsonl`. `sky130A_mr.drc`, a community rule file for the real SkyWater 130 process, is in the root but gitignored (GPLv3); `.gitignore` has its download link. `sky130.py` is the SkyWater test: 162 layouts were asked about once each with all 261 checks (`code`), a mixed 30 (`code30`) and an easy 30 (`easy30`). `results/sky130_answers.jsonl` also holds a few leftover pilot answers, which `--report` leaves out unless they are in the sample. KLayout's results for all 796 layouts are saved in `results/sky130_klayout.json`. The server is registered with Claude Code at local scope (this computer only), and both tools have been called successfully from inside Claude Code. Everything else is still only designed. Update this section as pieces land.
+As of 2026-12-25, `checker.py`, `layouts.py`, `test_checker.py`, `rules.drc`, `export_layouts.py`, `server.py`, `prompts.py`, `explain.py`, `run_eval.py` and their tests are built. `report.py` is built too. The full run of 450 answers is saved in `results/answers.jsonl`, and every row of `results/failures.csv` has a root cause drafted by Claude, waiting for the user's review. The all-rules test (every rule in each question) is built and run too: 450 answers in `results/answers_all_rules.jsonl`, and `results/failures_all_rules.csv` has no root causes yet. The other-rules test (the two rules per layout the first run left out, one per question) is run too: 900 answers in `results/answers_other_rules.jsonl`. `sky130A_mr.drc`, a community rule file for the real SkyWater 130 process, is in the root but gitignored (GPLv3); `.gitignore` has its download link. `rule2drc.py` is the current SkyWater test (50 real rules from the Rule2DRC dataset in every question, 120 layouts, 2 wordings, 1 run): 240 answers in `results/rule2drc_answers.jsonl`, and `results/rule2drc_failures.csv` has no root causes yet. `sky130.py` is the earlier SkyWater test, kept as one short part of the README: 162 layouts were asked about once each with all 261 checks (`code`), a mixed 30 (`code30`) and an easy 30 (`easy30`). `results/sky130_answers.jsonl` also holds a few leftover pilot answers, which `--report` leaves out unless they are in the sample. KLayout's results for all 796 layouts are saved in `results/sky130_klayout.json`. The server is registered with Claude Code at local scope (this computer only), and both tools have been called successfully from inside Claude Code. Everything else is still only designed. Update this section as pieces land.
 
 The spec is `docs/DRC-Eval design document.md` (deliberately gitignored, so it exists only on the author's computer; never commit it): read it before implementing anything. The code replaces it in two places:
 
@@ -39,9 +39,11 @@ python run_eval.py --full --all-rules   # 450 paid calls, all rules in each; ask
 python run_eval.py --full --other-rules # 900 paid calls, one rule in each; ask the user first
 python report.py                        # metrics; keeps the causes in failures.csv
 python report_all_rules.py              # all-rules metrics, next to the one-rule ones
-python sky130.py                        # SkyWater: show an example question, no API calls
-python sky130.py --sample --version easy30 # 162 paid calls; ask the user first
-python sky130.py --report               # SkyWater results
+python rule2drc.py                      # SkyWater: show an example question, no API calls
+python rule2drc.py --trial              # 10 paid calls; ask the user first
+python rule2drc.py --full               # 240 paid calls; ask the user first
+python rule2drc.py --report             # SkyWater results
+python sky130.py --report               # earlier SkyWater test's results
 python export_layouts.py                # write layouts.gds for the KLayout desktop app
 claude mcp add drc-eval -- python <full path to server.py>
 ```
@@ -61,7 +63,9 @@ To change a limit, change it only in `rules.drc`: `prompts.py` reads the rule co
 
 `run_eval.py` skips answers already in `results/answers.jsonl`, so the trial's answers count towards the full run. If a prompt or rule changes, move that file away first, or old and new answers get mixed.
 
-**SkyWater:** `sky130.py` is separate from the modules above. Its source of truth is `sky130A_mr.drc`, not `rules.drc`. `cut_code` shortens that file to some checks using its original lines, and a test has KLayout confirm that the results stay the same. The layouts are in `skywater/` (gitignored). Never run `--full`: it is about 1,600 calls and 12 million output tokens, and the user stopped it because of the cost.
+**SkyWater:** `rule2drc.py` reads its rules and layouts from `rule2drc_sample.json`, whose rule code is the source of truth there: KLayout runs the same lines that the LLM reads. `pick_rule2drc.py` made that file from the dataset; don't run it again, or the saved answers no longer match. The main score is the rule each layout was made for, because most of the 50 rules pass trivially.
+
+**Earlier SkyWater test:** `sky130.py` is separate from the modules above. Its source of truth is `sky130A_mr.drc`, not `rules.drc`. `cut_code` shortens that file to some checks using its original lines, and a test has KLayout confirm that the results stay the same. The layouts are in `skywater/` (gitignored). Never run `--full`: it is about 1,600 calls and 12 million output tokens, and the user stopped it because of the cost.
 
 ## Constraints
 
