@@ -132,15 +132,29 @@ Consistent doesn't mean correct: being wrong the same way 5 times scores 100%.
 
 ### Robustness
 
-**Question:** does the LLM's answer stay the same when the rule is worded differently?
+**Question:** does the LLM's *usual* answer stay the same when the rule is worded differently?
 
-**Calculation:** for each layout, take the most common pass/fail answer for each of the 3 wordings. The layout is robust if all 3 are the same. The score is robust layouts ÷ 30.
+The usual answer is the most common pass/fail answer in the 5 runs of one wording. Single answers can change by chance even when the wording doesn't, so one odd answer is not blamed on the wording.
 
-**Example:** fail for the code, fail for the first English wording, pass for the second → not robust.
+**Calculation:** a layout is robust if its usual answer is the same for all 3 wordings. The score is robust layouts ÷ 30.
 
 **Result:** 30 / 30 = **100%**
 
-**Caveat:** robust doesn't mean correct either. `s08` counts as robust because its usual answer is wrong in all three wordings. The metric also looks only at the usual pass/fail answer, so it hides smaller effects: wording 3 produced 11 of the 23 answers with a mistake, against 5 for wording 1 and 7 for wording 2.
+This doesn't mean that every answer was the same. In 3 of the 30 layouts, one answer was different, but the other 4 runs of that wording outvoted it:
+
+| Layout | Correct answer | Wording 1 (code) | Wording 2 (English) | Wording 3 (English) | Usual answers |
+| --- | --- | --- | --- | --- | --- |
+| `s08` | Pass | 4 fail, 1 pass | 5 fail | 5 fail | Fail, fail, fail |
+| `s09` | Fail | 5 fail | 4 fail, 1 pass | 5 fail | Fail, fail, fail |
+| `w06` | Pass | 5 pass | 5 pass | 4 pass, 1 fail | Pass, pass, pass |
+
+- **Correct answer:** KLayout's result.
+- **Wording 1, 2 and 3:** the LLM's 5 answers to that wording.
+- **Usual answers:** the most common answer for each wording. All three are the same in every row, so all three layouts are robust.
+
+Prediction accuracy counts every single answer. That is why it differs between the wordings (97.3%, 96.0% and 96.0%) while robustness is 100%.
+
+**Caveat:** robust doesn't mean correct. `s08` is robust, but its usual answer is wrong in all three wordings. Robustness also ignores the measured distance: counting those mistakes too, wording 3 produced 11 of the 23 answers with a mistake, against 5 for wording 1 and 7 for wording 2.
 
 ## What went wrong
 
