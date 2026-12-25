@@ -318,7 +318,7 @@ An earlier test used 162 finished chip parts with 11 to 11,981 shapes each, and 
 - The first two tests use small layouts and invented limits, so their scores say nothing about real chip designs.
 - Only 30 layouts in the first two tests, and none of them breaks more than one rule, so these tests don't show whether the LLM can find several problems at once. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
 - Explanation accuracy grades only the three facts about the rule, not the whole text. A wrong sentence can slip through when the result is right. One was found by reading: for `e05`, an answer says the via has 0 nm of metal at the bottom, when it has 100 nm.
-- The root causes, and the count of 22 wrong explanations, were drafted with an AI assistant that read the answers. They don't affect any of the scores.
+- The root causes of the first test, and the count of 22 wrong explanations, were drafted with an AI assistant that read the answers. The author then reviewed the causes. They don't affect any of the scores. The wrong answers of the other tests have no root causes.
 
 ## Setup
 
@@ -378,3 +378,14 @@ claude mcp add drc-eval -- <path to python> <path to server.py>
 Then ask: *"Use drc-eval to check the width rule on the metal1 box [0, 0, 99, 1000], then list the violations."* It fails, with 99 nm measured.
 
 This is a separate developer tool. The LLM being tested can't use it.
+
+## Credits
+
+`rule2drc_sample.json` contains 50 rules and 120 layouts from [Rule2DRC](https://huggingface.co/datasets/jusjinuk/Rule2DRC) by jusjinuk, under the Apache License 2.0. The license is in `licenses/Rule2DRC-LICENSE.txt`. It covers that data, not the rest of this project.
+
+Changes made to the data by `pick_rule2drc.py`:
+
+- Only a part of the dataset is included.
+- In the rule code, comments, `source` and `report` lines and unused helper functions were removed, and the output names were replaced with `NAME`.
+- The layouts were converted from GDS files to coordinates in nm.
+- Each rule got extra labels, such as its area, type, limit and easy or complex.
