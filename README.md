@@ -303,7 +303,17 @@ All the wrong answers are in `results/rule2drc_failures.csv`. The raw answers ar
 
 An earlier test used 162 finished chip parts with 11 to 11,981 shapes each, and all 261 rules of a community rule file. The LLM had to list every broken rule, and got the exact list for only **23.5%** of the layouts (38 of 162). Mostly, it reported problems that aren't there.
 
-**The two results can't be compared directly.** The rules, the layouts and the kind of answer are all different, so the higher score doesn't mean the LLM got better. The earlier test did show that size matters: with 30 simple rules, it got 90.7% of the smallest layouts right and 35.2% of the largest.
+**The two results can't be compared directly.** The earlier test asked "which rules does this layout break?". The new one asks "for each rule, does this layout pass, and why?":
+
+| | Earlier test | New test |
+| --- | --- | --- |
+| The LLM reads | 1 layout and 261 rules (30 in two smaller versions), as code | 1 layout and 50 rules, as code or in English |
+| Kinds of rules | Everything in the rule file, including minimum area and grid checks | Only width, spacing and enclosure |
+| The LLM returns | One list of broken rule names, with a sentence for each | An answer for every rule: the explanation, its three facts, pass or fail, and the distance |
+| KLayout returns | The names of the broken rules | Pass or fail for every rule, and the distance if there is one to measure |
+| What is compared | Whether the two lists are identical | Pass or fail, the distance, and the facts about the rule |
+
+The layouts are also much smaller in the new test, so its higher score doesn't mean the LLM got better. The earlier test did show that size matters: with 30 simple rules, it got 90.7% of the smallest layouts right and 35.2% of the largest.
 
 ### Limits of the SkyWater test
 
