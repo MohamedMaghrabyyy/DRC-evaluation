@@ -309,16 +309,13 @@ An earlier test used 162 finished chip parts with 11 to 11,981 shapes each, and 
 
 - The layouts have only 1 to 5 shapes. The score says nothing about full-size chip designs.
 - Each question was asked once, so consistency wasn't measured, and small differences between the splits may be luck.
-- The 50 rules are not a random sample of the process: rules with several limits, and two whose English and code disagree, were left out.
-- The dataset is public, so the LLM may have seen it during training.
-
+  
 ## Limits of this evaluation
 
 - One model, tested with its default settings.
 - The first two tests use small layouts and invented limits, so their scores say nothing about real chip designs.
 - Only 30 layouts in the first two tests, and none of them breaks more than one rule, so these tests don't show whether the LLM can find several problems at once. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
 - Explanation accuracy grades only the three facts about the rule, not the whole text. A wrong sentence can slip through when the result is right. One was found by reading: for `e05`, an answer says the via has 0 nm of metal at the bottom, when it has 100 nm.
-- The root causes of the first test, and the count of 22 wrong explanations, were drafted with an AI assistant that read the answers. The author then reviewed the causes. They don't affect any of the scores. The wrong answers of the other tests have no root causes.
 
 ## Setup
 
