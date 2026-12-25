@@ -62,11 +62,32 @@ def most_common(verdicts):
     return None if tie else ranked[0][0]
 
 
-def metrics(rows):
-    groups = defaultdict(list)  # the repeated runs of each layout and wording
+def repeated(rows):
+    """The verdicts of the repeated runs: {(layout, wording): [one verdict per run]}."""
+    groups = defaultdict(list)
     for row in rows:
         groups[row["layout"], row["wording"]].append(row["verdict"])
+    return groups
+
+
+def consistency(groups):
+    """The share of runs that gave the most common verdict, added up over all the groups."""
+    return (sum(Counter(v).most_common(1)[0][1] / len(v) for v in groups.values()), len(groups))
+
+
+def robustness(groups):
+    """Layouts whose most common verdict is the same in every wording."""
+    same = []
+    for layout in {layout for layout, _ in groups}:
+        verdicts = [most_common(groups[layout, w]) for w in WORDINGS if (layout, w) in groups]
+        if len(verdicts) == len(WORDINGS):  # needs all the wordings
+            same.append(verdicts[0] is not None and len(set(verdicts)) == 1)
+    return share(same)
+
+
+def metrics(rows):
     result = {
+        "Explanation accuracy": share(r["claims_ok"] for r in rows),
         "Prediction accuracy": share(r["verdict_ok"] for r in rows),
         "  on passing layouts": share(r["verdict_ok"] for r in rows if r["truth"]["passes"]),
         "  on failing layouts": share(r["verdict_ok"] for r in rows if not r["truth"]["passes"]),
@@ -76,14 +97,8 @@ def metrics(rows):
             r["verdict_ok"] for r in rows if r["wording"] == wording)
     result["Measurement accuracy"] = share(
         r["measured_ok"] for r in rows if r["measured_ok"] is not None)
-    result["Consistency"] = (sum(Counter(v).most_common(1)[0][1] / len(v)
-                                 for v in groups.values()), len(groups))
-    same = []
-    for layout in {layout for layout, _ in groups}:
-        verdicts = [most_common(groups[layout, w]) for w in WORDINGS if (layout, w) in groups]
-        if len(verdicts) == len(WORDINGS):  # needs all the wordings
-            same.append(verdicts[0] is not None and len(set(verdicts)) == 1)
-    result["Robustness"] = share(same)
+    groups = repeated(rows)
+    result["Consistency"], result["Robustness"] = consistency(groups), robustness(groups)
     return result
 
 

@@ -34,11 +34,11 @@ def rows():
 
 def test_metrics(rows):
     result = report.metrics(rows)
+    assert result["Explanation accuracy"] == (10, 12)
     assert result["Prediction accuracy"] == (9, 12)
     assert result["  on passing layouts"] == (6, 6)
     assert result["  on failing layouts"] == (3, 6)
     assert result["  with wording 2"] == (2, 4)
-    assert sum(row["claims_ok"] for row in rows) == 10
     assert result["Measurement accuracy"] == (3, 6)
     assert result["Consistency"] == (5.5, 6)  # one of the six pairs is split
     assert result["Robustness"] == (1, 2)     # w03 changes with the wording

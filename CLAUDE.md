@@ -14,7 +14,7 @@ As of 2026-12-25, `checker.py`, `layouts.py`, `test_checker.py`, `rules.drc`, `e
 
 The spec is `docs/DRC-Eval design document.md` (deliberately gitignored, so it exists only on the author's computer; never commit it): read it before implementing anything. The code replaces it in two places:
 
-- **Layouts:** `layouts.py` has the document's 30 layouts without their expected results, because KLayout decides those. A few hand-solved cases live in `test_checker.py`.
+- **Layouts:** `layouts.py` has the document's 30 layouts without their expected results, because KLayout decides those. The hand-worked results for all 30 are in `test_checker.py`, which checks that KLayout agrees.
 - **Measured distance:** `checker.py` computes it from the edges KLayout reports, because KLayout's `EdgePair.distance()` returns 0 for corners only just too close.
 
 ## Commands

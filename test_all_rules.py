@@ -97,6 +97,21 @@ def test_metrics_for_every_rule(rows):
     assert result["  wrong on broken rules"] == (2, 3)
 
 
+def test_consistency_and_robustness_compare_all_the_rules_together():
+    def ask(layout, wording, *answers):
+        return [{**record(layout, run, text), "wording": wording}
+                for run, text in enumerate(answers, 1)]
+
+    rows = report_all_rules.score_all([
+        *ask("w01", 1, answer(), answer(), answer(spacing=0)),   # 2 of 3 runs agree
+        *ask("w01", 2, answer()), *ask("w01", 3, answer()),      # same usual answer: robust
+        *ask("w03", 1, answer(width=99)), *ask("w03", 2, answer(width=99)),
+        *ask("w03", 3, answer(width=99, spacing=0))])            # spacing changes: not robust
+    result = report_all_rules.all_metrics(rows)
+    assert result["Consistency"] == (pytest.approx(2 / 3 + 5), 6)
+    assert result["Robustness"] == (1, 2)
+
+
 def test_comparison_uses_only_the_rule_the_layout_tests():
     result = report.metrics(report.score(report_all_rules.target_records(RECORDS)))
     assert result["Prediction accuracy"] == (3, 5)  # the false spacing alarm on w01 is ignored

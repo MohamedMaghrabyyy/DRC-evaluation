@@ -1,6 +1,6 @@
 # DRC-Eval
 
-Can an LLM apply chip design rules correctly? DRC-Eval gives an LLM a rule and a layout, asks whether the layout passes and what distance it measured, then checks both against [KLayout](https://www.klayout.de)'s DRC (design rule check) engine.
+DRC-Eval catches wrong LLM explanations of chip design rules. It gives an LLM a rule and a layout, asks it to explain the rule and predict whether the layout passes, then checks the answer with [KLayout](https://www.klayout.de)'s DRC (design rule check) engine, not with another LLM.
 
 **`rules.drc` is the source of truth.** KLayout runs this file to get the correct answer for every layout, and the LLM is tested on the same rules. No rule or limit is rewritten in Python, and no LLM scores anything.
 
@@ -8,14 +8,16 @@ Can an LLM apply chip design rules correctly? DRC-Eval gives an LLM a rule and a
 
 450 answers from `gpt-6-luna`, collected on 25 December 2026. **Each layout is tested against one rule only:** 10 layouts for width, 10 for spacing and 10 for enclosure. The [second test](#second-test-all-three-rules-at-once) checks every layout against all three rules.
 
-| Metric | Result |
-| --- | --- |
-| Prediction accuracy | **96.4%** (434 / 450) |
-| Measurement accuracy | 96.2% (202 / 210) |
-| Consistency | 99.3% |
-| Robustness | 100% (30 / 30), [with a caveat](#robustness) |
+| Metric | What it asks | Result |
+| --- | --- | --- |
+| Explanation accuracy | Does the LLM explain the rule correctly? | **100%** (450 / 450) |
+| Prediction accuracy | Is its pass or fail right? | **96.4%** (434 / 450) |
+| Measurement accuracy | Does it find the right distance? | 96.2% (202 / 210) |
+| Consistency | Same question again: same answer? | 99.3% |
+| Robustness, one rule per question | Same rule in other words: same answer? | 100% (30 / 30) |
+| Robustness, three rules per question | The same, in the second test | **80%** (24 / 30) |
 
-23 answers contain a mistake, and **20 of them share one root cause: the LLM treats touching or overlapping boxes as separate shapes, while KLayout merges them into one.**
+**The LLM knows the rules, but misreads some layouts.** It explained every rule correctly, yet KLayout caught 22 answers with a wrong explanation of the layout. 20 of them share one root cause: the LLM treats touching or overlapping boxes as separate shapes, while KLayout merges them into one.
 
 On real SkyWater 130 layouts, the same LLM does much worse. With all 261 rules of a real rule file, it got only **23.5%** of the layouts right (38 of 162), mostly because it reported problems that aren't there. See [the SkyWater tests](#skywater-tests-real-rules-and-real-layouts).
 
@@ -24,26 +26,25 @@ On real SkyWater 130 layouts, the same LLM does much worse. With all 261 rules o
 ```
                  +--> KLayout runs rules.drc --> correct answer --+
 rule + layout ---+                                                +--> compare --> metrics, root causes
-                 +--> LLM predicts pass or fail (no tools) -------+
+                 +--> LLM explains and predicts (no tools) -------+
 ```
 
 1. **The LLM** gets the rule and the layout's box coordinates as text. It has no tools, and never sees the layout's ID or the correct answer. `run_eval.py` saves what it answers.
 2. **KLayout** gets the same boxes as a drawing and runs `rules.drc` on it. It returns a list of violations, each marking the two edges that are too close, or a via outside the metal. If nothing breaks the rule, the list is empty.
 3. **`checker.py`** turns that list into the correct answer. An empty list means pass, anything else means fail. The correct distance is the distance between the two marked edges, or the smallest one if there are several violations.
-4. **`report.py`** compares the two answers and calculates the metrics.
+4. **`explain.py`** checks the LLM's explanation of the rule, by running `rules.drc` on small test layouts.
+5. **`report.py`** compares the LLM's answers with KLayout's and calculates the metrics.
 
 The LLM's answer always has the same fields:
 
 | Field | What the LLM fills in | How it is used |
 | --- | --- | --- |
-| `explanation` | What the rule requires, in a sentence or two | Saved, not graded |
-| `rule_type` | Width, spacing or enclosure | Checked, but not a metric |
-| `limit_nm` | The rule's limit | Checked, but not a metric |
-| `exact_limit_passes` | Whether a distance exactly at the limit passes | Checked, but not a metric |
+| `explanation` | What the rule requires, in a sentence or two | Read to find the cause of a mistake, not graded |
+| `rule_type` | Width, spacing or enclosure | Explanation accuracy |
+| `limit_nm` | The rule's limit | Explanation accuracy |
+| `exact_limit_passes` | Whether a distance exactly at the limit passes | Explanation accuracy |
 | `passes` | Whether the layout passes the rule | Prediction accuracy, consistency, robustness |
 | `measured_nm` | The smallest distance that breaks the rule. Empty if the layout passes or a via is not fully covered by metal | Measurement accuracy |
-
-The LLM got the three checked fields right in all 450 answers.
 
 ### The rules
 
@@ -74,6 +75,28 @@ The three wordings say the same thing in different ways. For the width rule:
 No wording gives hints such as "touching boxes merge".
 
 ## The metrics
+
+### Explanation accuracy
+
+**Question:** does the LLM explain the rule correctly?
+
+KLayout can't check a sentence, so the LLM also has to put its explanation into three facts that can be checked. For the width rule:
+
+| Fact | Right answer | How it is checked |
+| --- | --- | --- |
+| What does the rule measure? | Width | It must match the rule in the question |
+| What is the limit? | 100 nm | KLayout runs the rule on a wire exactly as wide as the LLM's limit, which must pass, and on one 1 nm thinner, which must fail |
+| Does a distance exactly at the limit pass? | Yes | KLayout runs the rule on a wire exactly 100 nm wide |
+
+**Example:** if the LLM says the limit is 90 nm, KLayout checks a 90 nm wire. It fails, so the explanation is wrong.
+
+**Calculation:** answers with all three facts right ÷ all answers.
+
+**Result:** 450 / 450 = **100%**
+
+The LLM got no fact wrong, so the check itself was tested with facts that are wrong on purpose. `test_explain.py` has 8 of them, such as a limit of 99 nm instead of 100, and all 8 are caught.
+
+This score is only about the **rule**. An answer can explain the rule correctly and still be wrong about the **layout**. KLayout caught that in 22 answers: see [what went wrong](#what-went-wrong).
 
 ### Prediction accuracy
 
@@ -154,7 +177,9 @@ This doesn't mean that every answer was the same. In 3 of the 30 layouts, one an
 
 Prediction accuracy counts every single answer. That is why it differs between the wordings (97.3%, 96.0% and 96.0%) while robustness is 100%.
 
-**Caveat:** robust doesn't mean correct. `s08` is robust, but its usual answer is wrong in all three wordings. Robustness also ignores the measured distance: counting those mistakes too, wording 3 produced 11 of the 23 answers with a mistake, against 5 for wording 1 and 7 for wording 2.
+**With three rules in one question, robustness drops to 80% (24 / 30).** In the [second test](#second-test-all-three-rules-at-once), the usual answer changes with the wording for 6 layouts: `w06`, `w07`, `w08`, `w09`, `s08` and `e10`. All 6 have touching boxes. With the code, the usual answer is right for all of them. With one or both English wordings it is wrong, because the LLM reports a 0 nm gap between boxes that touch.
+
+**Caveat:** robust doesn't mean correct. In the first test, `s08` is robust, but its usual answer is wrong in all three wordings. Robustness also ignores the measured distance: counting those mistakes too, wording 3 produced 11 of the 23 answers with a mistake, against 5 for wording 1 and 7 for wording 2.
 
 ## What went wrong
 
@@ -166,6 +191,8 @@ Every answer with a wrong prediction or measurement gets one root cause:
 | Missed a gap inside one shape | 1 | `s09` |
 | Wrong geometry | 1 | `e04` |
 | Left out the measurement | 1 | `e05` |
+
+In 22 of these 23 answers, the LLM's explanation is wrong about the layout. The exception is `e05`: its explanation is right, but it left out the distance. Three examples:
 
 **`s08`, spacing, wrong in 14 of 15 answers.** Two metal boxes share an edge. KLayout merges them into one shape, so there is no gap and the layout passes. The LLM: *"The two boxes touch at x = 200 nm, so their spacing is 0 nm and violates the rule."*
 
@@ -194,6 +221,8 @@ A layout counts as right only if the LLM's answers for width, spacing and enclos
 - **Share:** layouts right ÷ layouts asked about.
 
 20 of the 30 layouts were right all 15 times. The other 10 were wrong at least once.
+
+**The wording matters here:** the LLM does much better with the code than with plain English. See [robustness](#robustness).
 
 **Compared with one rule at a time:** the LLM was also asked about each rule in a separate question, for the same layouts, wordings and runs. With the three answers put together, 84.2% (379 / 450) of the layouts were right. The difference comes mostly from six layouts with touching boxes, so it doesn't show that asking together is better in general.
 
@@ -287,8 +316,8 @@ Showing more rules did not lower the score. The 23.5% for all 261 rules is lower
 - One model, tested with its default settings.
 - The first two tests use small layouts and invented limits, so their scores say nothing about real chip designs.
 - Only 30 layouts in the first two tests, and none of them breaks more than one rule, so these tests don't show whether the LLM can find several problems at once. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
-- The LLM's written explanations are not graded, so a right answer can still come with a wrong explanation.
-- The root causes were drafted with an AI assistant from the LLM's explanations. They don't affect any of the scores.
+- Explanation accuracy grades only the three facts about the rule, not the whole text. A wrong sentence can slip through when the result is right. One was found by reading: for `e05`, an answer says the via has 0 nm of metal at the bottom, when it has 100 nm.
+- The root causes, and the count of 22 wrong explanations, were drafted with an AI assistant that read the answers. They don't affect any of the scores.
 
 ## Setup
 
@@ -316,7 +345,7 @@ Showing more rules did not lower the score. The 23.5% for all 261 rules is lower
 
 | Command | What it does |
 | --- | --- |
-| `python -m pytest` | Runs the 77 tests. They need KLayout but make no API calls. The 7 SkyWater tests are skipped without `sky130A_mr.drc` |
+| `python -m pytest` | Runs the 97 tests. They need KLayout but make no API calls. The 7 SkyWater tests are skipped without `sky130A_mr.drc` |
 | `python run_eval.py` | Shows an example prompt for each wording. No API calls |
 | `python run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
 | `python run_eval.py --full` | Asks all 450 questions |

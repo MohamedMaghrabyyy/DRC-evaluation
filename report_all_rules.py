@@ -81,7 +81,8 @@ def score_all(records):
         llm = {rule: parsed[rule]["prediction"] for rule in OUTPUTS} if usable else None
         wrong = [rule for rule in OUTPUTS
                  if not usable or llm[rule]["passes"] != truth[rule]["passes"]]
-        rows.append({**record, "truth": truth, "llm": llm, "wrong": wrong})
+        verdict = tuple(llm[rule]["passes"] for rule in OUTPUTS) if usable else None
+        rows.append({**record, "truth": truth, "llm": llm, "wrong": wrong, "verdict": verdict})
     return rows
 
 
@@ -97,6 +98,9 @@ def all_metrics(rows):
                "  wrong on broken rules": report.share(wrong for passes, wrong in pairs if not passes)}
     for rule in OUTPUTS:
         result[f"  right about {rule}"] = report.share(rule not in row["wrong"] for row in rows)
+    groups = report.repeated(rows)  # a verdict here is the answers for all the rules together
+    result["Consistency"], result["Robustness"] = (report.consistency(groups),
+                                                   report.robustness(groups))
     return result
 
 

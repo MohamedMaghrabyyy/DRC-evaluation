@@ -2,42 +2,45 @@ import pytest
 
 import checker
 from checker import check, check_many
+from layouts import LAYOUTS
 
 BOX = [[0, 0, 200, 200]]
-VIA = [[100, 100, 200, 200]]
+OUTSIDE = "a via is not fully covered by metal"
 
-# A few small layouts solved by hand, to show that rules.drc and the checker are right.
-KNOWN = [
-    # name, rule, metal1, via1, passes, measured_nm
-    ("width-exact-limit", "width", [[0, 0, 100, 1000]], [], True, None),
-    ("width-1nm-below", "width", [[0, 0, 99, 1000]], [], False, 99),
-    ("width-touching-boxes-merge", "width", [[0, 0, 60, 1000], [60, 0, 120, 1000]], [], True, None),
-    ("width-l-shape-thin-arm", "width", [[0, 0, 200, 1000], [200, 0, 1000, 80]], [], False, 80),
-    ("spacing-exact-limit", "spacing", [[0, 0, 200, 1000], [300, 0, 500, 1000]], [], True, None),
-    ("spacing-1nm-below", "spacing", [[0, 0, 200, 1000], [299, 0, 499, 1000]], [], False, 99),
-    ("spacing-diagonal", "spacing", [[0, 0, 200, 200], [260, 260, 460, 460]], [], False, 85),
-    # 67 across and 74 up is 99.8: too close, but rounds to 100.
-    ("spacing-diagonal-just-below", "spacing", [[0, 0, 200, 200], [267, 274, 467, 474]], [], False, 100),
-    ("spacing-notch", "spacing", [[0, 0, 500, 100], [0, 0, 200, 500], [280, 0, 500, 500]], [], False, 80),
-    ("enclosure-exact-limit", "enclosure", [[50, 50, 250, 250]], VIA, True, None),
-    ("enclosure-1nm-below", "enclosure", [[51, 50, 250, 250]], VIA, False, 49),
-    ("enclosure-via-partly-outside", "enclosure", [[150, 0, 400, 400]], VIA, False, None),
-    ("enclosure-via-fully-outside", "enclosure", [[0, 0, 300, 300]], [[1000, 1000, 1100, 1100]], False, None),
-]
+# Every layout solved by hand, to show that rules.drc and the checker are right.
+# None means it passes. A number is the smallest distance that breaks the rule, in nm.
+SOLVED_BY_HAND = {
+    "w01": None, "w02": None, "w03": 99, "w04": 60, "w05": 80,
+    "w06": None, "w07": 80, "w08": None, "w09": 80, "w10": None,
+    "s01": None, "s02": None, "s03": 99, "s04": 80, "s05": 50,
+    "s06": None, "s07": 85, "s08": None, "s09": 80, "s10": None,
+    "e01": None, "e02": None, "e03": 49, "e04": 30, "e05": 0,
+    "e06": OUTSIDE, "e07": OUTSIDE, "e08": None, "e09": 30, "e10": None,
+    # Not one of the 30: 67 across and 74 up is 99.8, too close but rounds to 100.
+    "diagonal-just-below": 100,
+}
+EXTRA = {"id": "diagonal-just-below", "rule": "spacing",
+         "metal1": [[0, 0, 200, 200], [267, 274, 467, 474]], "via1": []}
 
 
 @pytest.fixture(scope="module")
 def results():
-    """One KLayout run for all the known layouts."""
-    answers = check_many([(rule, metal1, via1) for _, rule, metal1, via1, _, _ in KNOWN])
-    return {case[0]: answer for case, answer in zip(KNOWN, answers)}
+    """One KLayout run for all the solved layouts."""
+    layouts = [*LAYOUTS, EXTRA]
+    answers = check_many([(l["rule"], l["metal1"], l["via1"]) for l in layouts])
+    return {layout["id"]: answer for layout, answer in zip(layouts, answers)}
 
 
-@pytest.mark.parametrize("name, passes, measured_nm",
-                         [pytest.param(c[0], c[4], c[5], id=c[0]) for c in KNOWN])
-def test_known_layout(results, name, passes, measured_nm):
-    assert results[name]["passes"] == passes
-    assert results[name]["measured_nm"] == measured_nm
+def test_every_layout_is_solved_by_hand(results):
+    assert set(results) == set(SOLVED_BY_HAND)
+
+
+@pytest.mark.parametrize("name", SOLVED_BY_HAND)
+def test_klayout_agrees_with_the_hand_worked_result(results, name):
+    expected, result = SOLVED_BY_HAND[name], results[name]
+    assert result["passes"] == (expected is None)
+    assert result["measured_nm"] == (None if expected is OUTSIDE else expected)
+    assert (result["vias_outside_metal"] > 0) == (expected is OUTSIDE)
 
 
 def test_answers_come_from_rules_drc(tmp_path, monkeypatch):
