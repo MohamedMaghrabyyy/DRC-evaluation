@@ -202,7 +202,7 @@ A layout counts as right only if the LLM's answers for width, spacing and enclos
 The tests above use invented rules and tiny layouts. These use real ones, from the public [SkyWater 130](https://github.com/google/skywater-pdk) chip process:
 
 - **Rules:** `sky130A_mr.drc`, a community KLayout rule file with 261 rules. It is the source of truth here instead of `rules.drc`. It doesn't cover the whole SkyWater rulebook.
-- **Layouts:** 162 real layouts, picked from 796. KLayout found a broken rule in 81 of them and nothing wrong in the other 81.
+- **Layouts:** 162 real layouts, picked from 796. 81 of them break at least one of the 261 rules, which is every such layout in the 796. The other 81 break nothing.
 
 Each question has one layout and all the rules of that test, as code. The LLM lists every rule the layout breaks. Its answer is right only if the list is **the same as KLayout's**: nothing missing and nothing extra. If the layout breaks nothing, the list must be empty.
 
@@ -211,10 +211,10 @@ The same 162 layouts were asked about once in each of three tests, on 25 Decembe
 | Rules in the question | Layouts the LLM got right | Share |
 | --- | --- | --- |
 | All 261 rules | 38 of 162 | **23.5%** |
-| 30 harder rules | 48 of 162 | **29.6%** |
+| 30 mixed rules | 48 of 162 | **29.6%** |
 | 30 simple rules | 112 of 162 | **69.1%** |
 
-- **Rules in the question:** the 30 harder rules are 28 that real layouts break, plus 2 that the LLM often wrongly reported. The 30 simple rules are minimum width, spacing and area of the metals, and minimum width, spacing and enclosure of the vias.
+- **Rules in the question:** the 30 mixed rules are 28 that real layouts break, plus 2 that the LLM often wrongly reported. 16 of them are also in the simple set. The 30 simple rules are minimum width, spacing and area of the metals, and minimum width, spacing and enclosure of the vias.
 - **Layouts the LLM got right:** how many of its lists were the same as KLayout's.
 - **Share:** the same result as a percentage.
 
@@ -225,29 +225,62 @@ This table splits the same 162 layouts into two groups, based on what KLayout fo
 | Rules in the question | Right when nothing is broken | Right when something is broken |
 | --- | --- | --- |
 | All 261 rules | 11 of 81 | 27 of 81 |
-| 30 harder rules | 31 of 120 | 17 of 42 |
+| 30 mixed rules | 31 of 120 | 17 of 42 |
 | 30 simple rules | 110 of 159 | 2 of 3 |
 
 **Nothing is broken:** KLayout found no broken rule in these layouts. The LLM is right if it also reports nothing, and wrong if it reports a problem that isn't there. With all 261 rules, it was right for 11 of these 81 layouts and reported a problem that doesn't exist in the other 70. This is its main weakness.
 
 **Something is broken:** KLayout found at least one broken rule in these layouts. The LLM is right if it lists exactly the same rules, and wrong if a rule is missing, an extra one is listed, or both. With all 261 rules, it was right for 27 of these 81 layouts and wrong for the other 54.
 
-**The two groups add up to the first table:** 11 + 27 = 38 of 162 for all 261 rules, 31 + 17 = 48 for the 30 harder ones, and 110 + 2 = 112 for the 30 simple ones.
+**The two groups add up to the first table:** 11 + 27 = 38 of 162 for all 261 rules, 31 + 17 = 48 for the 30 mixed ones, and 110 + 2 = 112 for the 30 simple ones.
 
 **The group sizes change** because only the rules in the question count. A layout can break one of the 261 rules but none of the 30 simple ones, so it moves to the "nothing is broken" group in that test.
 
 ### What makes it harder
 
-- **The rules:** with 30 rules in the question, the score was 69.1% for simple rules and 29.6% for harder ones.
-- **The size of the layout:** with the simple rules, the LLM got 49 of the 54 smallest layouts right, 44 of the 54 middle ones, and only 19 of the 54 largest. The largest have 282 to 11,981 shapes, while the layouts in the first two tests have 1 to 3.
-- **Not the number of rules:** counting only the 30 simple rules, the LLM got 129 layouts right when it was shown all 261 rules, and 112 when it was shown just those 30.
+**1. Which rules are asked.** Both tests show 30 rules and use the same 162 layouts, so only the rules differ. The mixed set shares 16 rules with the simple one, but its other 14 cause most of the wrong reports:
+
+| Rules in the question | Layouts right |
+| --- | --- |
+| 30 simple rules | **69.1%** (112 of 162) |
+| 30 mixed rules | **29.6%** (48 of 162) |
+
+**2. Larger layouts, when the rules are simple.** Here the 162 layouts are split by size into three groups of 54:
+
+| Shapes in the layout | Number of layouts | Right with 30 simple rules | Right with 30 mixed rules | Right with all 261 rules | Right over all three tests |
+| --- | --- | --- | --- | --- | --- |
+| 11 to 112 | 54 | 49 (**90.7%**) | 18 (33.3%) | 11 (20.4%) | 78 of 162 (**48.1%**) |
+| 113 to 281 | 54 | 44 (**81.5%**) | 8 (14.8%) | 6 (11.1%) | 58 of 162 (**35.8%**) |
+| 282 to 11,981 | 54 | 19 (**35.2%**) | 22 (40.7%) | 21 (38.9%) | 62 of 162 (**38.3%**) |
+| Total | 162 | 112 (69.1%) | 48 (29.6%) | 38 (23.5%) | 198 of 486 (**40.7%**) |
+
+- **Shapes in the layout:** how many shapes the question listed.
+- **Number of layouts:** how many of the 162 layouts have that many shapes.
+- **Right with ...:** how many layouts of that size the LLM got right in each test.
+- **Right over all three tests:** the three tests added together, so each group of 54 layouts counts three times (162 answers).
+
+With simple rules, the score drops from 90.7% to 35.2% as the layouts get larger. The other two tests show no such drop: they are low at every size, and the middle group did worst.
+
+**3. The number of rules: not shown.** To compare fairly, only the 30 simple rules are scored in both rows:
+
+| Rules in the question | Layouts right on the 30 simple rules |
+| --- | --- |
+| 30 | 69.1% (112 of 162) |
+| All 261 | 79.6% (129 of 162) |
+
+Showing more rules did not lower the score. The 23.5% for all 261 rules is lower because the LLM's list then has to be right for all 261, not just the simple ones.
 
 ### Limits of the SkyWater tests
 
 - Each question was asked once, so small differences may be luck.
-- Half of the 162 layouts break a rule, against about 10% of all 796, so the scores don't carry over to the full set.
-- Only 3 layouts break a simple rule, so that test says little about finding real problems. In one of the 3, `test_violators`, the extra problem the LLM reported is debatable.
-- The scores can't be compared directly with the first two tests: the rules, the layouts and the form of the answer all differ.
+- 81 of the 162 layouts break at least one of the 261 rules, but only 3 of them break one of the 30 simple rules. That test shows how often the LLM reports problems that aren't there, not how well it finds real ones.
+- The scores can't be compared directly with the first two tests, because three things change at once:
+
+| | First two tests | SkyWater tests |
+| --- | --- | --- |
+| Rules | 3 invented ones | 30 or 261 real ones |
+| Layouts | 30 tiny ones, 1 to 3 shapes | 162 real ones, 11 to 11,981 shapes |
+| The LLM's answer | Pass or fail for each rule, and the distance | A list of every broken rule |
 
 ## Limits of this evaluation
 
@@ -292,7 +325,7 @@ This table splits the same 162 layouts into two groups, based on what KLayout fo
 | `python report.py` | Prints the metrics and updates `results/failures.csv` |
 | `python report_all_rules.py` | Prints the second test's results and the one-rule-at-a-time results, and updates their lists of wrong answers in `results/` |
 | `python sky130.py --sample --version code` | Asks the 162 SkyWater questions with all 261 rules |
-| `python sky130.py --sample --version code30` | The same with the 30 harder rules (`easy30` for the simple ones) |
+| `python sky130.py --sample --version code30` | The same with the 30 mixed rules (`easy30` for the simple ones) |
 | `python sky130.py --report` | Prints the SkyWater results |
 
 The trial, the full runs and the SkyWater samples use paid API calls. Answers that are already saved are not asked for again.
