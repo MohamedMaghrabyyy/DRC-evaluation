@@ -1,13 +1,14 @@
 """Compares the all-rules answers with KLayout, next to the one-rule answers.
 
-python report_all_rules.py      also writes results/failures_all_rules.csv
+python report_all_rules.py      also writes the wrong answers to results/
 
-Every layout was made to test one rule. The side-by-side table uses only the
-answer about that rule, so both columns are scored the same way on the same
-layouts. The numbers below the table use the answers about every rule.
+The first table uses only the rule each layout was made for. The second uses
+every rule on every layout: all three in one question, or one question per rule
+with the three answers put together afterwards.
 """
 import json
 import os
+from functools import cache
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -16,9 +17,11 @@ import report
 from checker import OUTPUTS, check_all_rules
 from explain import parse
 from layouts import LAYOUTS
+from prompts import WORDINGS
 from run_eval import ALL_RULES_ANSWERS, load_answers
 
 FAILURES = ALL_RULES_ANSWERS.with_name("failures_all_rules.csv")
+SEPARATE_FAILURES = ALL_RULES_ANSWERS.with_name("failures_one_at_a_time.csv")
 
 
 def one_rule_answer(text, rule):
@@ -26,7 +29,7 @@ def one_rule_answer(text, rule):
     try:
         answer = json.loads(text)
         return json.dumps({"explanation": answer["explanation"],
-                           "claims": {"rule_type": rule, **answer["claims"][rule]},
+                           "claims": {**answer["claims"][rule], "rule_type": rule},
                            "prediction": answer["predictions"][rule]})
     except (ValueError, KeyError, TypeError):
         return text  # unusable, and parse() rejects it too
@@ -39,13 +42,40 @@ def target_records(records):
             for record in records]
 
 
+def put_together(own, other):
+    """Join the three one-rule answers with the same layout, wording and run into one
+    all-rules answer. Sets that are not complete yet are left out."""
+    rules = {layout["id"]: layout["rule"] for layout in LAYOUTS}
+    groups = {}
+    for record in [*own, *other]:
+        rule = record.get("rule") or rules[record["layout"]]
+        groups.setdefault(tuple(record[name] for name in report.KEY), {})[rule] = record["answer"]
+    joined = []
+    for names, answers in groups.items():
+        if set(answers) != set(OUTPUTS):
+            continue
+        parsed = {rule: parse(answers[rule]) for rule in OUTPUTS}
+        text = json.dumps({
+            "explanation": " | ".join(f"{rule}: {parsed[rule]['explanation']}" for rule in OUTPUTS),
+            "claims": {rule: parsed[rule]["claims"] for rule in OUTPUTS},
+            "predictions": {rule: parsed[rule]["prediction"] for rule in OUTPUTS},
+        }) if all(parsed.values()) else "unusable answer"
+        joined.append({**dict(zip(report.KEY, names)), "answer": text})
+    return joined
+
+
+@cache
+def klayout_results():
+    """KLayout's result for every rule on every layout."""
+    return dict(zip((layout["id"] for layout in LAYOUTS),
+                    check_all_rules([(l["metal1"], l["via1"]) for l in LAYOUTS])))
+
+
 def score_all(records):
     """Add KLayout's result and the LLM's for every rule. An unusable answer is None."""
-    truths = dict(zip((layout["id"] for layout in LAYOUTS),
-                      check_all_rules([(l["metal1"], l["via1"]) for l in LAYOUTS])))
     rows = []
     for record in records:
-        truth = truths[record["layout"]]
+        truth = klayout_results()[record["layout"]]
         parsed = {rule: parse(one_rule_answer(record["answer"], rule)) for rule in OUTPUTS}
         usable = all(parsed.values())
         llm = {rule: parsed[rule]["prediction"] for rule in OUTPUTS} if usable else None
@@ -58,10 +88,13 @@ def score_all(records):
 def all_metrics(rows):
     pairs = [(row["truth"][rule]["passes"], rule in row["wrong"])
              for row in rows for rule in OUTPUTS]
-    result = {"All rules right": report.share(not row["wrong"] for row in rows),
-              "Single rule verdicts": report.share(not wrong for _, wrong in pairs),
-              "  wrong on passing rules": report.share(wrong for passes, wrong in pairs if passes),
-              "  wrong on broken rules": report.share(wrong for passes, wrong in pairs if not passes)}
+    result = {"All rules right": report.share(not row["wrong"] for row in rows)}
+    for wording in WORDINGS:
+        result[f"  with wording {wording}"] = report.share(
+            not row["wrong"] for row in rows if row["wording"] == wording)
+    result |= {"Single rule verdicts": report.share(not wrong for _, wrong in pairs),
+               "  wrong on passing rules": report.share(wrong for passes, wrong in pairs if passes),
+               "  wrong on broken rules": report.share(wrong for passes, wrong in pairs if not passes)}
     for rule in OUTPUTS:
         result[f"  right about {rule}"] = report.share(rule not in row["wrong"] for row in rows)
     return result
@@ -90,8 +123,8 @@ def show(result):
 def main():
     load_dotenv(Path(__file__).with_name(".env"))
     model = os.getenv("LLM_MODEL", "").strip()
-    old = [record for record in load_answers() if record["model"] == model]
-    new = [record for record in load_answers(all_rules=True) if record["model"] == model]
+    old, new, other = ([record for record in load_answers(test) if record["model"] == model]
+                       for test in ("one", "all", "other"))
     if not new:
         raise SystemExit(f"No saved all-rules answers for LLM_MODEL={model or '(empty)'}")
     before = report.metrics(report.score(old)) if old else {}
@@ -100,13 +133,16 @@ def main():
     print(f"{'The rule each layout tests':28}{'One rule asked':>20}{'All rules asked':>20}")
     for name, result in after.items():
         print(f"{name:28}{show(before.get(name, (0, 0))):>20}{show(result):>20}")
-    rows = score_all(new)
-    print("\nEvery rule, all-rules answers only")
-    for name, result in all_metrics(rows).items():
-        print(f"{name:28}{show(result):>20}")
-    found = failures(rows)
-    report.save_failures(found, FAILURES)
-    print(f"\n{len(found)} answers with a wrong verdict, listed in {FAILURES}")
+    separate, together = score_all(put_together(old, other)), score_all(new)
+    apart = all_metrics(separate)
+    print(f"\n{'Every rule on every layout':28}{'One at a time':>20}{'All in one':>20}")
+    for name, result in all_metrics(together).items():
+        print(f"{name:28}{show(apart[name]):>20}{show(result):>20}")
+    for rows, path in ((separate, SEPARATE_FAILURES), (together, FAILURES)):
+        if rows:
+            found = failures(rows)
+            report.save_failures(found, path)
+            print(f"\n{len(found)} of {len(rows)} with a wrong verdict, listed in {path}")
 
 
 if __name__ == "__main__":

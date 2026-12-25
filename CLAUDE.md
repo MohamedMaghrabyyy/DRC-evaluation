@@ -10,7 +10,7 @@ KLayout runs `rules.drc` to get every correct answer, and the LLM is tested on t
 
 DRC-Eval checks LLM explanations and pass/fail predictions about chip design rules (width, spacing, enclosure) against KLayout's DRC engine.
 
-As of 2026-12-25, `checker.py`, `layouts.py`, `test_checker.py`, `rules.drc`, `export_layouts.py`, `server.py`, `prompts.py`, `explain.py`, `run_eval.py` and their tests are built. `report.py` is built too. The full run of 450 answers is saved in `results/answers.jsonl`, and every row of `results/failures.csv` has a root cause drafted by Claude, waiting for the user's review. The all-rules test (every rule in each question) is built and run too: 450 answers in `results/answers_all_rules.jsonl`, and `results/failures_all_rules.csv` has no root causes yet. The server is registered with Claude Code at local scope (this computer only), and both tools have been called successfully from inside Claude Code. Everything else is still only designed. Update this section as pieces land.
+As of 2026-12-25, `checker.py`, `layouts.py`, `test_checker.py`, `rules.drc`, `export_layouts.py`, `server.py`, `prompts.py`, `explain.py`, `run_eval.py` and their tests are built. `report.py` is built too. The full run of 450 answers is saved in `results/answers.jsonl`, and every row of `results/failures.csv` has a root cause drafted by Claude, waiting for the user's review. The all-rules test (every rule in each question) is built and run too: 450 answers in `results/answers_all_rules.jsonl`, and `results/failures_all_rules.csv` has no root causes yet. The other-rules test (the two rules per layout the first run left out, one per question) is run too: 900 answers in `results/answers_other_rules.jsonl`. `sky130A_mr.drc`, a community rule file for the real SkyWater 130 process, is in the root but gitignored (GPLv3); `.gitignore` has its download link. The server is registered with Claude Code at local scope (this computer only), and both tools have been called successfully from inside Claude Code. Everything else is still only designed. Update this section as pieces land.
 
 The spec is `docs/DRC-Eval design document.md` (deliberately gitignored, so it exists only on the author's computer; never commit it): read it before implementing anything. The code replaces it in two places:
 
@@ -36,6 +36,7 @@ python run_eval.py                      # show the prompts, no API calls
 python run_eval.py --trial              # 30 paid calls; ask the user first
 python run_eval.py --full               # 450 paid calls; ask the user first
 python run_eval.py --full --all-rules   # 450 paid calls, all rules in each; ask the user first
+python run_eval.py --full --other-rules # 900 paid calls, one rule in each; ask the user first
 python report.py                        # metrics; keeps the causes in failures.csv
 python report_all_rules.py              # all-rules metrics, next to the one-rule ones
 python export_layouts.py                # write layouts.gds for the KLayout desktop app
@@ -51,7 +52,7 @@ Modules are planned flat in the repository root. `checker.py` holds no rules: it
 - **Evaluation:** `run_eval.py` sends one rule (`prompts.py`) and one layout (`layouts.py`) per call to the LLM being tested and saves raw answers in `results/`. The prediction is compared with `checker.py`; `explain.py` scores the explanation's claims by probing the checker with layouts at the claimed limit and 1 nm below. `report.py` computes the metrics.
 - **Developer tool:** Claude Code → `server.py` (MCP tools `run_drc`, `list_violations`) → `checker.py`. The server holds no DRC logic.
 
-`--all-rules` puts every rule in one question and saves to its own file. `checker.check_all_rules` gives KLayout's result for every rule, and `report_all_rules.py` scores it. Its headline number is "All rules right"; the side-by-side table covers only the one rule per layout that the first run asked about.
+`--all-rules` puts every rule in one question and saves to its own file. `checker.check_all_rules` gives KLayout's result for every rule, and `report_all_rules.py` scores it. Its headline number is "All rules right"; the first table covers only the one rule per layout that the first run asked about, and the second puts the separate answers together to compare every rule on every layout. The SkyWater test must only use all-in-one questions (the user's decision).
 
 To change a limit, change it only in `rules.drc`: `prompts.py` reads the rule code and the limits from there.
 

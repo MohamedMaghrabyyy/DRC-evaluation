@@ -234,7 +234,38 @@ What each column shows:
 - **One rule asked:** the first test, where the question had one rule.
 - **All rules asked:** this test, counting only the answer about the rule the first test asked about on that layout.
 
-**Caveat:** this doesn't show that asking about several rules together causes the mistakes. The first test never asked about spacing on `w07`, for example, so the LLM might get that wrong on its own too. Also, no layout breaks more than one rule, so this test doesn't show whether the LLM can find several problems at once.
+This table can't compare the other two rules, because the first test never asked about them. The third test does.
+
+## Third test: one rule at a time, on every layout
+
+Does asking about all the rules together make it harder? To find out, the LLM was also asked the questions the first test left out: the other two rules for each layout, one per question. That is 30 layouts × 2 rules × 3 wordings × 5 runs = 900 more questions, collected on 25 December 2026.
+
+With the first test's 450 answers, every layout now has a separate answer for every rule. The three answers with the same layout, wording and run number are put together into one set, which gives 450 sets. A set is right only if all three answers are right, the same as in the second test.
+
+**Asking about the rules together was not harder: 88.0% together, against 84.2% one at a time.**
+
+| Metric | One at a time | All in one question |
+| --- | --- | --- |
+| **All three rules right** | **84.2%** (379 / 450) | **88.0%** (396 / 450) |
+| Wording 1 (code) | 93.3% (140 / 150) | 99.3% (149 / 150) |
+| Wording 2 (English) | 79.3% (119 / 150) | 86.0% (129 / 150) |
+| Wording 3 (English) | 80.0% (120 / 150) | 78.7% (118 / 150) |
+| Correct verdicts | 94.7% (1278 / 1350) | 95.6% (1290 / 1350) |
+| Width | 99.8% (449 / 450) | 98.4% (443 / 450) |
+| Spacing | 84.2% (379 / 450) | 88.9% (400 / 450) |
+| Enclosure | 100% (450 / 450) | 99.3% (447 / 450) |
+| False alarms | 6.4% (71 / 1110) | 5.0% (55 / 1110) |
+| Missed problems | 0.4% (1 / 240) | 2.1% (5 / 240) |
+
+What each column shows:
+
+- **Metric:** what is counted. The three wording rows are the share of sets or answers with all three rules right. The width, spacing and enclosure rows are the share of correct verdicts about that rule. False alarms are counted among the 1110 verdicts where the rule passes, and missed problems among the 240 where it is broken.
+- **One at a time:** three separate questions, with their answers put together afterwards.
+- **All in one question:** the second test, where one answer covers all three rules.
+
+**Touching boxes cause most of the mistakes either way:** 70 of the 71 wrong sets one at a time, and 49 of the 54 wrong answers in the second test. When asked separately, the LLM even contradicts itself. In 7 of the 15 sets for `w07`, it merges the two boxes into one 80 nm wire for the width rule, then fails the spacing rule because of a 0 nm gap between them.
+
+**Caveat:** the difference is 17 answers out of 450, and nearly all of it comes from the same 6 layouts with touching boxes. It supports "not harder", but not "better". Also, no layout breaks more than one rule, so none of the tests show whether the LLM can find several problems at once. The wrong sets are listed in `results/failures_one_at_a_time.csv`, without root causes yet.
 
 ## Limits of this evaluation
 
@@ -265,13 +296,14 @@ What each column shows:
 
 | Command | What it does |
 | --- | --- |
-| `python -m pytest` | Runs the 68 tests. They need KLayout but make no API calls |
+| `python -m pytest` | Runs the 70 tests. They need KLayout but make no API calls |
 | `python run_eval.py` | Shows an example prompt for each wording. No API calls |
 | `python run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
 | `python run_eval.py --full` | Asks all 450 questions |
 | `python run_eval.py --full --all-rules` | Asks the 450 questions with all three rules in each |
+| `python run_eval.py --full --other-rules` | Asks the 900 questions of the third test |
 | `python report.py` | Prints the metrics and updates `results/failures.csv` |
-| `python report_all_rules.py` | Prints the all-rules results and updates `results/failures_all_rules.csv` |
+| `python report_all_rules.py` | Prints the second and third tests' results and updates their lists of wrong answers in `results/` |
 
 The trial and the full runs use paid API calls. Answers that are already saved are not asked for again.
 
@@ -303,6 +335,6 @@ This is a separate developer tool. The LLM being tested can't use it.
 | `run_eval.py` | Asks the LLM and saves its answers |
 | `explain.py` | Checks the claims in the explanations |
 | `report.py` | Calculates the metrics and lists the failures |
-| `report_all_rules.py` | The same for the all-rules test, next to the first test |
+| `report_all_rules.py` | The same for the second and third tests |
 | `server.py` | The MCP server |
 | `export_layouts.py` | Saves the layouts as a file the KLayout app can open |

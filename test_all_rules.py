@@ -78,11 +78,11 @@ def test_answers_go_in_their_own_file(tmp_path, monkeypatch):
                                usage=SimpleNamespace(input_tokens=1, output_tokens=1))
 
     client = SimpleNamespace(responses=SimpleNamespace(create=create))
-    assert len(run_eval.plan("m", prompts.WORDINGS, run_eval.RUNS, all_rules=True)) == 450
-    run_eval.run(client, run_eval.plan("m", (1,), 1, all_rules=True), all_rules=True)
+    assert len(run_eval.plan("m", prompts.WORDINGS, run_eval.RUNS, test="all")) == 450
+    run_eval.run(client, run_eval.plan("m", (1,), 1, test="all"), test="all")
     assert not run_eval.ANSWERS.exists()
-    assert len(run_eval.load_answers(all_rules=True)) == 30
-    assert run_eval.plan("m", (1,), 1, all_rules=True) == []
+    assert len(run_eval.load_answers(test="all")) == 30
+    assert run_eval.plan("m", (1,), 1, test="all") == []
     assert all(set(r) == {"model", "input", "text"} for r in seen)  # no tools
     assert all(r["text"] == {"format": prompts.ALL_RULES_FORMAT} for r in seen)
 
@@ -109,3 +109,36 @@ def test_failures(rows):
         ("w01", "2", "passes all", "breaks spacing (0)"),
         ("w03", "2", "breaks width (99)", "passes all"),
         ("w03", "3", "breaks width (99)", "unusable answer")]
+
+
+def test_other_rules_plan_is_the_900_missing_questions(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_eval, "OTHER_RULES_ANSWERS", tmp_path / "other.jsonl")
+    calls = run_eval.plan("m", prompts.WORDINGS, run_eval.RUNS, "other")
+    assert len({run_eval.key(c) for c in calls}) == len(calls) == 900
+    layouts = {layout["id"]: layout for layout in LAYOUTS}
+    for call in calls:
+        layout = layouts[call["layout"]]
+        assert call["rule"] != layout["rule"]
+        assert call["prompt"] == prompts.question({**layout, "rule": call["rule"]}, call["wording"])
+    run_eval.OTHER_RULES_ANSWERS.write_text(json.dumps(calls[0]) + "\n", encoding="utf-8")
+    assert len(run_eval.plan("m", prompts.WORDINGS, run_eval.RUNS, "other")) == 899
+
+
+def test_separate_answers_are_put_together():
+    def one(rule, passes, measured=None):
+        return json.dumps({"explanation": "x",
+                           "claims": {"rule_type": rule, "limit_nm": 100, "exact_limit_passes": True},
+                           "prediction": {"passes": passes, "measured_nm": measured}})
+
+    own = [record("w03", 1, one("width", False, 99)), record("w03", 2, one("width", False, 99)),
+           record("w01", 1, one("width", True))]
+    other = [{**record("w03", 1, one("spacing", True)), "rule": "spacing"},
+             {**record("w03", 1, one("enclosure", True)), "rule": "enclosure"},
+             {**record("w03", 2, one("spacing", False, 0)), "rule": "spacing"},
+             {**record("w03", 2, "I can't help"), "rule": "enclosure"},
+             {**record("w01", 1, one("spacing", False, 0)), "rule": "spacing"},
+             {**record("w01", 1, one("enclosure", True)), "rule": "enclosure"},
+             {**record("w04", 1, one("spacing", True)), "rule": "spacing"}]  # not complete
+    rows = report_all_rules.score_all(report_all_rules.put_together(own, other))
+    assert [(row["layout"], row["run"], row["wrong"]) for row in rows] == [
+        ("w03", 1, []), ("w03", 2, ["width", "spacing", "enclosure"]), ("w01", 1, ["spacing"])]
