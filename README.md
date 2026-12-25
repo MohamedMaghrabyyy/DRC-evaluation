@@ -319,7 +319,9 @@ The layouts are also much smaller in the new test, so its higher score doesn't m
 
 - The layouts have only 1 to 5 shapes. The score says nothing about full-size chip designs.
 - Each question was asked once, so consistency wasn't measured, and small differences between the splits may be luck.
-  
+- The 50 rules are not a random sample of the process: rules with several limits, and two whose English and code disagree, were left out.
+- The dataset is public, so the LLM may have seen it during training.
+
 ## Limits of this evaluation
 
 - One model, tested with its default settings.
