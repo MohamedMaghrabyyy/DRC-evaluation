@@ -27,13 +27,23 @@ rule + layout ---+                                                +--> compare -
                  +--> LLM predicts pass or fail (no tools) -------+
 ```
 
-1. **KLayout** runs `rules.drc` on the layout and reports every violation.
-2. **The LLM** gets the same rule and the same layout, as box coordinates. It has no tools, and never sees the layout's ID or the correct answer.
-3. **The two are compared.**
+1. **The LLM** gets the rule and the layout's box coordinates as text. It has no tools, and never sees the layout's ID or the correct answer. `run_eval.py` saves what it answers.
+2. **KLayout** gets the same boxes as a drawing and runs `rules.drc` on it. It returns a list of violations, each marking the two edges that are too close, or a via outside the metal. If nothing breaks the rule, the list is empty.
+3. **`checker.py`** turns that list into the correct answer. An empty list means pass, anything else means fail. The correct distance is the distance between the two marked edges, or the smallest one if there are several violations.
+4. **`report.py`** compares the two answers and calculates the metrics.
 
-Each answer uses structured output, so it always has the same fields: a short explanation, three facts about the rule (its type, its limit, and whether a distance exactly at the limit passes), a pass/fail prediction, and the measured distance.
+The LLM's answer always has the same fields:
 
-The metrics score the prediction and the distance. In all 450 answers, the LLM gave the right type of rule, the right limit, and correctly said that a distance exactly at the limit passes. Its written explanations were saved but not graded.
+| Field | What the LLM fills in | How it is used |
+| --- | --- | --- |
+| `explanation` | What the rule requires, in a sentence or two | Saved, not graded |
+| `rule_type` | Width, spacing or enclosure | Checked, but not a metric |
+| `limit_nm` | The rule's limit | Checked, but not a metric |
+| `exact_limit_passes` | Whether a distance exactly at the limit passes | Checked, but not a metric |
+| `passes` | Whether the layout passes the rule | Prediction accuracy, consistency, robustness |
+| `measured_nm` | The smallest distance that breaks the rule. Empty if the layout passes or a via is not fully covered by metal | Measurement accuracy |
+
+The LLM got the three checked fields right in all 450 answers.
 
 ### The rules
 
@@ -102,7 +112,9 @@ A layout can fail for the right or the wrong reason, so "fail" alone is not enou
 - **Width:** the distance reported with the verdict.
 - **Measurement:** whether that distance matches KLayout's.
 
-**Calculation:** answers with the right distance (at most 1 nm off) ÷ all answers about layouts that have a distance to find. Those are 14 of the 30 layouts, asked 15 times each: 14 × 15 = 210 answers. The other 16 are left out: 14 pass, and in 2 the via is outside the metal, so there is no distance to measure.
+KLayout's 80 nm comes from the two edges it marks, at x = 0 and x = 80. The LLM's number is what it wrote in `measured_nm`.
+
+**Calculation:** answers with the right distance (at most 1 nm off) ÷ all answers about layouts that have a distance to find. Those are 14 of the 30 layouts, asked 15 times each: 14 × 15 = 210 answers. The other 16 are left out because KLayout gives no distance for them: 14 pass, so its list is empty, and in 2 the problem is a via outside the metal.
 
 **Result:** 202 / 210 = **96.2%**
 
