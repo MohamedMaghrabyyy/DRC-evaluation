@@ -18,6 +18,8 @@ Does an LLM really understand chip design rules? DRC-Eval asks an LLM to explain
 
 23 answers contain a mistake, and **20 of them share one root cause: the LLM treats touching or overlapping boxes as separate shapes, while KLayout merges them into one.**
 
+On real SkyWater 130 layouts, the same LLM does much worse. With all 261 checks of a real rule file, it got only **23.5%** of the layouts exactly right, mostly because it reported problems that aren't there. See [the SkyWater tests](#skywater-tests-real-rules-and-real-layouts).
+
 ## How it works
 
 ```
@@ -40,7 +42,7 @@ Each answer uses structured output, so it always has the same fields: an explana
 | Spacing | How close two pieces of metal may be | 100 nm |
 | Enclosure | How much metal must surround a via (a connection between layers) | 50 nm |
 
-The limits are invented for this project. They don't come from a real factory.
+The limits are invented for this project. They don't come from a real factory. The [SkyWater tests](#skywater-tests-real-rules-and-real-layouts) use real ones.
 
 ### The layouts
 
@@ -267,11 +269,91 @@ What each column shows:
 
 **Caveat:** the difference is 17 answers out of 450, and nearly all of it comes from the same 6 layouts with touching boxes. It supports "not harder", but not "better". Also, no layout breaks more than one rule, so none of the tests show whether the LLM can find several problems at once. The wrong sets are listed in `results/failures_one_at_a_time.csv`, without root causes yet.
 
+## SkyWater tests: real rules and real layouts
+
+The tests above use invented rules and tiny layouts. These use the public [SkyWater 130](https://github.com/google/skywater-pdk) chip process:
+
+- **Rules:** `sky130A_mr.drc`, a KLayout rule file from the open-source community with 261 named checks. Here it is the source of truth instead of `rules.drc`. It doesn't cover the whole SkyWater rulebook.
+- **Layouts:** 796 files: 795 from three SkyWater libraries, and `test_violators`, a community layout drawn with mistakes on purpose. The I/O library is not included.
+- **Question:** all the rules as code and one layout as coordinates. The LLM lists every check the layout breaks. Rules are never asked one at a time.
+
+KLayout ran all 261 checks on all 796 layouts: 715 pass everything and 81 break at least one check. Asking the LLM about all of them was too expensive, so the tests use a sample of **162 layouts**: all 81 that break something, and 81 that pass, spread evenly over the list. Each layout was asked about once per test, on 25 December 2026.
+
+"Breaks a check" means that the layout doesn't follow the rule. A **false alarm** is a check the LLM reports as broken although it passes.
+
+### Result with all 261 checks
+
+| Metric | All 261 checks | Without floating metal |
+| --- | --- | --- |
+| **Layouts exactly right** | **23.5%** (38 / 162) | 25.3% (41 / 162) |
+| Always saying "passes" | 50.0% (81 / 162) | 74.1% (120 / 162) |
+| Broken checks found | 84.7% (111 / 131) | 75.9% (60 / 79) |
+| False alarms | 366 | 363 |
+
+What each column shows:
+
+- **Metric:** *layouts exactly right* means that the LLM's list of broken checks is the same as KLayout's, with nothing missing or extra. *Always saying "passes"* is the score of a fake LLM that never reports anything, for comparison. *Broken checks found* is how many of the checks KLayout reports are also in the LLM's list. *False alarms* is a count over all 162 layouts.
+- **All 261 checks:** the full result.
+- **Without floating metal:** the same answers, ignoring five checks for metal that isn't connected to anything. The rule file has them off by default, and a single cell breaks them easily because it only gets connected inside a chip.
+
+### Is it the number of rules, or their difficulty?
+
+Two more tests used the same 162 layouts, but showed only 30 checks. KLayout confirmed that the shortened rule files give the same results as the full one.
+
+- **Mixed 30:** the 28 checks that at least one of the 796 layouts breaks (without floating metal), plus `poly.1a` and `licon.17`, which no layout breaks but which caused many false alarms in the first test.
+- **Easy 30:** minimum width, spacing and area of the five metals, and minimum width, spacing and enclosure of the vias.
+
+| Checks counted | Checks shown | Layouts exactly right | Always "passes" | Broken checks found | False alarms |
+| --- | --- | --- | --- | --- | --- |
+| Mixed 30 | 261 | 36.4% (59 / 162) | 74.1% | 60 / 79 | 212 |
+| Mixed 30 | 30 | 29.6% (48 / 162) | 74.1% | 74 / 79 | 264 |
+| Easy 30 | 261 | 79.6% (129 / 162) | 98.1% | 18 / 18 | 37 |
+| Easy 30 | 30 | 69.1% (112 / 162) | 98.1% | 18 / 18 | 89 |
+
+What each column shows:
+
+- **Checks counted:** the only checks that count for the score in that row.
+- **Checks shown:** how many checks were in the question. The rows with 261 rescore the answers of the first test, so each pair of rows differs only in how many rules the LLM had to read.
+- **Layouts exactly right:** layouts where the LLM's list matches KLayout's for the counted checks.
+- **Always "passes":** the score of never reporting anything.
+- **Broken checks found:** real problems the LLM reported ÷ all real problems.
+- **False alarms:** checks reported as broken that pass, over all 162 layouts.
+
+What this suggests:
+
+- **Showing fewer rules did not raise the score.** With the mixed 30 the LLM missed fewer real problems, but false alarms went up in both tests.
+- **Easier rules did,** from 29.6% to 69.1% with 30 rules shown. That is still below always saying "passes", because only 3 of the 162 layouts break an easy check.
+
+### Does the size of the layout matter?
+
+Yes, clearly, once the rules are easy. These are the 162 layouts of the easy 30 test (30 shown), split into three equal groups by size:
+
+| Shapes in the layout | Layouts exactly right | Always "passes" | False alarms |
+| --- | --- | --- | --- |
+| 11 to 112 | 90.7% (49 / 54) | 94.4% | 7 |
+| 113 to 281 | 81.5% (44 / 54) | 100% | 12 |
+| 282 to 11,981 | 35.2% (19 / 54) | 100% | 70 |
+
+What each column shows:
+
+- **Shapes in the layout:** how many shapes the question listed, over all layers.
+- **Layouts exactly right**, **Always "passes"** and **False alarms:** as above, for the 54 layouts in that group.
+
+For comparison, the layouts in the first three tests have 1 to 3 shapes. With the harder checks there is no such clear pattern: the middle group did worst.
+
+### Limits of the SkyWater tests
+
+- One run per question, so small differences may be luck.
+- Half the sample breaks something, against about 10% of all 796 layouts, so the scores don't carry over to the full set.
+- 16 of the 18 real problems in the easy 30 test are in `test_violators`, so "18 / 18" says little.
+- The false alarm for `791_m1.4` on `test_violators` in the easy 30 test is debatable: the contact is outside the metal, which KLayout reports under `m1.4`, a check that question didn't show.
+- The scores can't be compared directly with the first three tests: the rules, the layouts and the form of the answer all differ.
+
 ## Limits of this evaluation
 
 - One model, tested with its default settings.
-- Small layouts and invented limits, so the scores say nothing about real chip designs.
-- Only 30 layouts. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
+- The first three tests use small layouts and invented limits, so their scores say nothing about real chip designs.
+- Only 30 layouts in the first three tests. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
 - The explanation text isn't scored automatically, only its three claims.
 - The root causes were drafted with an AI assistant from the LLM's explanations. They don't affect any of the scores.
 
@@ -292,11 +374,16 @@ What each column shows:
    LLM_MODEL=<the OpenAI model to test>
    ```
 
+4. Only for the SkyWater tests: download the rules and layouts. They belong to others, so they are not in this repository.
+   - `sky130A_mr.drc` goes in the project folder. Its exact download link is in `.gitignore`.
+   - The `.gds` files go in `skywater/<library>/`, without subfolders, for the libraries [`sky130_fd_sc_hd`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd), [`sky130_fd_sc_hvl`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hvl) and [`sky130_fd_pr`](https://github.com/google/skywater-pdk-libs-sky130_fd_pr).
+   - `test_violators.gds` from [open_pdks](https://github.com/fossi-foundation/open-pdks/tree/main/sky130/klayout) goes in `skywater/open_pdks/`.
+
 ## Usage
 
 | Command | What it does |
 | --- | --- |
-| `python -m pytest` | Runs the 70 tests. They need KLayout but make no API calls |
+| `python -m pytest` | Runs the 77 tests. They need KLayout but make no API calls. The 7 SkyWater tests are skipped without `sky130A_mr.drc` |
 | `python run_eval.py` | Shows an example prompt for each wording. No API calls |
 | `python run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
 | `python run_eval.py --full` | Asks all 450 questions |
@@ -304,8 +391,11 @@ What each column shows:
 | `python run_eval.py --full --other-rules` | Asks the 900 questions of the third test |
 | `python report.py` | Prints the metrics and updates `results/failures.csv` |
 | `python report_all_rules.py` | Prints the second and third tests' results and updates their lists of wrong answers in `results/` |
+| `python sky130.py --sample --version code` | Asks the 162 SkyWater questions with all 261 checks |
+| `python sky130.py --sample --version code30` | The same with the mixed 30 checks (`easy30` for the easy ones) |
+| `python sky130.py --report` | Prints the SkyWater results |
 
-The trial and the full runs use paid API calls. Answers that are already saved are not asked for again.
+The trial, the full runs and the SkyWater samples use paid API calls. Answers that are already saved are not asked for again.
 
 ### Use it from Claude Code
 
@@ -323,4 +413,3 @@ claude mcp add drc-eval -- <path to python> <path to server.py>
 Then ask: *"Use drc-eval to check the width rule on the metal1 box [0, 0, 99, 1000], then list the violations."* It fails, with 99 nm measured.
 
 This is a separate developer tool. The LLM being tested can't use it.
-
