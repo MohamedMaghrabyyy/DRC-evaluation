@@ -10,7 +10,7 @@ KLayout runs `rules.drc` to get every correct answer, and the LLM is tested on t
 
 DRC-Eval checks LLM explanations and pass/fail predictions about chip design rules (width, spacing, enclosure) against KLayout's DRC engine.
 
-As of 2026-12-25, `checker.py`, `layouts.py`, `test_checker.py`, `rules.drc`, `export_layouts.py`, `server.py` and `test_server.py` are built. The server is registered with Claude Code at local scope (this computer only), and both tools have been called successfully from inside Claude Code. Everything else is still only designed. Update this section as pieces land.
+As of 2026-12-25, `checker.py`, `layouts.py`, `test_checker.py`, `rules.drc`, `export_layouts.py`, `server.py`, `prompts.py`, `explain.py`, `run_eval.py` and their tests are built. `report.py` is built too. The full run of 450 answers is saved in `results/answers.jsonl`, and every row of `results/failures.csv` has a root cause drafted by Claude, waiting for the user's review. The server is registered with Claude Code at local scope (this computer only), and both tools have been called successfully from inside Claude Code. Everything else is still only designed. Update this section as pieces land.
 
 The spec is `docs/DRC-Eval design document.md` (deliberately gitignored, so it exists only on the author's computer; never commit it): read it before implementing anything. The code replaces it in two places:
 
@@ -19,7 +19,7 @@ The spec is `docs/DRC-Eval design document.md` (deliberately gitignored, so it e
 
 ## Commands
 
-Windows, Python 3.10, virtual environment in `.venv`. `requirements.txt` pins the packages; the LLM being tested is an OpenAI model, and the API client is not installed yet. `.env` (gitignored) holds `LLM_API_KEY`, `LLM_MODEL` and `KLAYOUT_APP` (path to the KLayout desktop app, which is required). Always read the model name from `LLM_MODEL`; never hardcode it.
+Windows, Python 3.10, virtual environment in `.venv`. `requirements.txt` pins the packages; the LLM being tested is an OpenAI model, called with the `openai` package. `.env` (gitignored) holds `LLM_API_KEY`, `LLM_MODEL` and `KLAYOUT_APP` (path to the KLayout desktop app, which is required). Always read the model name from `LLM_MODEL`; never hardcode it.
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -32,6 +32,10 @@ Development:
 python -m pytest                        # all tests
 python -m pytest test_checker.py        # one file
 python -m pytest test_checker.py -k notch # tests whose name contains "notch"
+python run_eval.py                      # show the prompts, no API calls
+python run_eval.py --trial              # 30 paid calls; ask the user first
+python run_eval.py --full               # 450 paid calls; ask the user first
+python report.py                        # metrics; keeps the causes in failures.csv
 python export_layouts.py                # write layouts.gds for the KLayout desktop app
 claude mcp add drc-eval -- python <full path to server.py>
 ```
@@ -45,11 +49,14 @@ Modules are planned flat in the repository root. `checker.py` holds no rules: it
 - **Evaluation:** `run_eval.py` sends one rule (`prompts.py`) and one layout (`layouts.py`) per call to the LLM being tested and saves raw answers in `results/`. The prediction is compared with `checker.py`; `explain.py` scores the explanation's claims by probing the checker with layouts at the claimed limit and 1 nm below. `report.py` computes the metrics.
 - **Developer tool:** Claude Code → `server.py` (MCP tools `run_drc`, `list_violations`) → `checker.py`. The server holds no DRC logic.
 
-To change a limit, change it in `rules.drc`, then update the plain-English wordings in `prompts.py` (once it exists) to match.
+To change a limit, change it only in `rules.drc`: `prompts.py` reads the rule code and the limits from there.
+
+`run_eval.py` skips answers already in `results/answers.jsonl`, so the trial's answers count towards the full run. If a prompt or rule changes, move that file away first, or old and new answers get mixed.
 
 ## Constraints
 
 - No LLM scores anything.
+- The English wordings must read like a real design manual. Don't tell the LLM in any wording that touching boxes merge or that diagonals and notches count; real rules don't say so.
 - The LLM being tested gets no tools and no hint about the expected result. MCP output must never reach it.
 - Keep it simple: the user chose a fixed, handwritten layout list over a generator. Don't add answers to `layouts.py`, and send the LLM only the rule and boxes, not the comments.
 - Don't change the layouts once the LLM has been run. Report results as they are, and quote none until the design's "Definition of done" is met.
@@ -64,4 +71,4 @@ To change a limit, change it in `rules.drc`, then update the plain-English wordi
 - `measured_nm` is null when a layout passes or when the only problem is a via outside the metal.
 - `mcp` version 2 renamed `FastMCP` to `MCPServer` (`from mcp.server.mcpserver import MCPServer`); older tutorials fail on import.
 - Raise `ToolError` in MCP tools. With a plain `ValueError`, the client only sees "Error executing tool".
-- Invalid JSON from the LLM counts as a wrong answer, not as a skipped one.
+- The answer shape is enforced with structured output (`ANSWER_FORMAT` in `prompts.py`), not by asking for JSON in the prompt. A refusal or cut-off answer still counts as wrong, not as skipped.
