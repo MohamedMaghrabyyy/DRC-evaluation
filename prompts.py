@@ -1,6 +1,9 @@
 """Builds the question sent to the LLM: one rule, in one of 3 wordings, and one layout.
 ANSWER_FORMAT is the shape its answer must have.
 
+The all-rules test asks about every rule at once instead: all_rules_question and
+ALL_RULES_FORMAT.
+
 The rule code and the limits are read from rules.drc, so they always match it.
 """
 import re
@@ -41,6 +44,19 @@ via1: {via1}
 Explain the rule, then predict whether this layout passes it.
 """
 
+ALL_RULES_QUESTION = """\
+You are checking a chip layout against {count} design rules.
+
+Rules:
+{rules}
+
+Layout (each box is [x1, y1, x2, y2] in nm):
+metal1: {metal1}
+via1: {via1}
+
+Explain the rules, then predict for each rule whether this layout passes it.
+"""
+
 
 def _object(**fields):
     """Structured output needs every field required and no extra ones."""
@@ -68,6 +84,20 @@ ANSWER_FORMAT = {
                          "description": "The smallest distance that breaks the rule, rounded to a "
                                         "whole nm. Null if the layout passes or a via is not fully "
                                         "covered by metal1."})),
+}
+
+# The same fields as ANSWER_FORMAT, once per rule. No rule_type: the field name says it.
+_SHAPE = ANSWER_FORMAT["schema"]["properties"]
+_CLAIMS = {name: field for name, field in _SHAPE["claims"]["properties"].items()
+           if name != "rule_type"}
+ALL_RULES_FORMAT = {
+    "type": "json_schema",
+    "name": "drc_answer_all_rules",
+    "strict": True,
+    "schema": _object(
+        explanation={"type": "string", "description": "What each rule requires, in one sentence each."},
+        claims=_object(**{rule: _object(**_CLAIMS) for rule in CHECKS}),
+        predictions=_object(**{rule: _SHAPE["prediction"] for rule in CHECKS})),
 }
 
 
@@ -101,3 +131,17 @@ def question(layout, number):
     """The question text. Only the rule and the boxes go in: no ID, comment or answer."""
     return QUESTION.format(rule=wording(layout["rule"], number),
                            metal1=layout["metal1"], via1=layout["via1"] or "none")
+
+
+def all_rules_wording(number):
+    """Every rule in the same wording. Lines shared by several rules appear once."""
+    if number == 1:
+        code = list(dict.fromkeys(line for rule in CHECKS for line in rule_code(rule).splitlines()))
+        code.sort(key=lambda line: "= input(" not in line)  # layers first
+        return "This is KLayout DRC code:\n" + "\n".join(code)
+    return "\n".join("- " + wording(rule, number) for rule in CHECKS)
+
+
+def all_rules_question(layout, number):
+    return ALL_RULES_QUESTION.format(count=len(CHECKS), rules=all_rules_wording(number),
+                                     metal1=layout["metal1"], via1=layout["via1"] or "none")

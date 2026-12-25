@@ -106,14 +106,15 @@ def failures(rows):
     return sorted(found, key=lambda f: [f[name] for name in KEY])
 
 
-def save_failures(found):
-    if FAILURES.exists():
-        with FAILURES.open(encoding="utf-8-sig", newline="") as file:
+def save_failures(found, path=None):
+    path = path or FAILURES
+    if path.exists():
+        with path.open(encoding="utf-8-sig", newline="") as file:
             old = {tuple(row[name] for name in KEY): row for row in csv.DictReader(file)}
         for row in found:
             before = old.get(tuple(row[name] for name in KEY), {})
             row["cause"], row["evidence"] = before.get("cause", ""), before.get("evidence", "")
-    with FAILURES.open("w", encoding="utf-8-sig", newline="") as file:  # -sig is for Excel
+    with path.open("w", encoding="utf-8-sig", newline="") as file:  # -sig is for Excel
         writer = csv.DictWriter(file, COLUMNS)
         writer.writeheader()
         writer.writerows(found)

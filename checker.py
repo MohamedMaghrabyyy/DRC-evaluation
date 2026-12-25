@@ -67,10 +67,27 @@ def check_many(layouts):
 
     All numbers in nm. Returns one result per layout.
     """
-    if not layouts:
-        return []
     for layout in layouts:
         validate(*layout)
+    return run_many(layouts)
+
+
+def check_all_rules(layouts):
+    """Check (metal1, via1) layouts against every rule in one KLayout run.
+
+    Returns one {rule: result} per layout. Vias are optional: KLayout finds no
+    enclosure problem in a layout without any.
+    """
+    for metal1, via1 in layouts:
+        validate("width", metal1, via1)  # checks the boxes
+    results = iter(run_many([(rule, metal1, via1) for metal1, via1 in layouts for rule in OUTPUTS]))
+    return [{rule: next(results) for rule in OUTPUTS} for _ in layouts]
+
+
+def run_many(layouts):
+    """The KLayout run behind check_many and check_all_rules."""
+    if not layouts:
+        return []
 
     # Put the layouts side by side in one drawing, each in its own column.
     left = [min(b[0] for b in [*metal1, *via1]) for _, metal1, via1 in layouts]
