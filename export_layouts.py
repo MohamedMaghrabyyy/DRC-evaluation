@@ -7,7 +7,7 @@ from pathlib import Path
 
 import klayout.db as kdb
 
-from layouts import LAYOUTS, LIMITS
+from layouts import LAYOUTS
 
 PITCH = 5000  # nm between neighbouring layouts; the largest reaches 1100
 OUTPUT = Path(__file__).with_name("layouts.gds")
@@ -18,7 +18,7 @@ def build():
     ly.dbu = 0.001  # 1 database unit = 1 nm
     metal1, via1, label = ly.layer(1, 0), ly.layer(2, 0), ly.layer(10, 0)
     top = ly.create_cell("ALL_LAYOUTS")
-    for row, rule in enumerate(LIMITS):
+    for row, rule in enumerate(("width", "spacing", "enclosure")):
         for column, layout in enumerate(l for l in LAYOUTS if l["rule"] == rule):
             cell = ly.create_cell(layout["id"])
             for box in layout["metal1"]:

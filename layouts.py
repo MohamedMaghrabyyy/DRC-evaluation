@@ -1,10 +1,9 @@
-"""The 30 fixed layouts: 10 per rule. No answers here: KLayout decides them.
+"""The 30 fixed layouts: 10 per rule. No answers here: KLayout decides them by
+running rules.drc, which is also where the limits are.
 
 Boxes are [x1, y1, x2, y2] in whole nm. The comments are for people and must
 not be sent to the LLM.
 """
-
-LIMITS = {"width": 100, "spacing": 100, "enclosure": 50}
 
 VIA = [100, 100, 200, 200]
 

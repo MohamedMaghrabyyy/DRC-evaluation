@@ -1,4 +1,8 @@
-report("DRC-Eval")
+# THE RULES. This file is the source of truth for the whole project:
+# KLayout runs it to get the correct answer, and the LLM reads the same rules.
+source($input) if $input
+$output ? report("DRC-Eval", $output) : report("DRC-Eval")
+
 metal1 = input(1, 0)
 via1 = input(2, 0)
 metal1.width(0.1.um).output("M1.W.1")
