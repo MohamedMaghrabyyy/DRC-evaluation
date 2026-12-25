@@ -260,7 +260,7 @@ The tests above use three invented rules. This one uses 50 real ones, from the p
 - **Easy** rules measure the drawn shapes directly, such as "the minimum width of MET5 is 1.6 µm".
 - **Complex** rules first pick out or build the shapes to measure, such as "via2 that touches met2, except inside areaid:mt".
 
-**Every question has all 50 rules** and one layout. For each rule, the LLM explains it and predicts pass or fail, with the same fields as in the first test. A script picked the rules and layouts before the LLM was asked anything. KLayout runs the same code that the LLM reads, and its results agree with the dataset's own pass/fail labels for all 120 layouts.
+**Every question has all 50 rules** and one layout. For each rule, the LLM explains it and predicts pass or fail, with the same fields as in the first test. A script picked the rules and layouts before the LLM was asked anything. KLayout runs the same code that the LLM reads, and its results agree with the dataset's own pass/fail labels for all 120 layouts. KLayout confirmed the limit of all 50 rules: a layout exactly at the limit passes, and one 1 nm below it fails.
 
 ### Results
 

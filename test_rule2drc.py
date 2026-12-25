@@ -52,20 +52,103 @@ def test_layouts_side_by_side_do_not_affect_each_other():
     assert rule2drc.run_klayout([layout["shapes"] for layout in reversed(layouts)])[::-1] == together
 
 
-def test_exact_limit_passes_and_1nm_less_fails():
-    """KLayout proves the limits for rules on drawn layers, one of every type."""
-    names = {rule["id"][:4]: name for name, rule in rule2drc.rules().items()}
-    def probe(short, build):
-        rule = rule2drc.rules()[names[short]]
-        layers = list(rule["layers"])
-        return [(names[short], build(layers, rule["limit_nm"] - less)) for less in (0, 1)]
-    cases = [
-        *probe("0220", lambda l, d: {l[0]: [[0, 0, d, 9000]]}),
-        *probe("0221", lambda l, d: {l[0]: [[0, 0, 5000, 5000], [5000 + d, 0, 10000 + d, 5000]]}),
-        *probe("0266", lambda l, d: {l[0]: [[0, 0, 5000, 5000]], l[1]: [[5000 + d, 0, 9000 + d, 5000]]}),
-        *probe("0216", lambda l, d: {l[0]: [[-d, -d, 500 + d, 500 + d]], l[1]: [[0, 0, 500, 500]]})]
-    results = rule2drc.run_klayout([shapes for _, shapes in cases])
-    assert [result[name]["passes"] for (name, _), result in zip(cases, results)] == [True, False] * 4
+SIZE = 100_000  # nm, larger than every limit
+ALL = [-SIZE, -SIZE, 4 * SIZE, 4 * SIZE]
+
+
+def width(layer, **others):
+    """A box that is d nm wide. others are layers that the rule needs to be present."""
+    return lambda d: {layer: [0, 0, d, SIZE], **others}
+
+
+def spacing(left, right=None, **others):
+    """Two boxes d nm apart, on one layer or on two. "a+b" draws the same box on both layers."""
+    def build(d):
+        a, b = [0, 0, SIZE, SIZE], [SIZE + d, 0, 2 * SIZE + d, SIZE]
+        if right is None:
+            return {left: [a, b], **others}
+        return {**dict.fromkeys(left.split("+"), a), **dict.fromkeys(right.split("+"), b), **others}
+    return build
+
+
+def enclosure(outer, inner, size=SIZE, **others):
+    """A box with d nm of the outer layer on every side."""
+    return lambda d: {outer: [-d, -d, size + d, size + d],
+                      **dict.fromkeys(inner.split("+"), [0, 0, size, size]), **others}
+
+
+# Drawn by hand from each rule's meaning. A rule with several checks gets several layouts.
+LIMIT_LAYOUTS = {
+    "0027": [spacing("ncm")],
+    "0028": [spacing(a, b) for a in ("diff", "poly", "li", "m1") for b in ("dt", "ft")],
+    "0048": [enclosure("pim", "fuse")],
+    "0050": [width("pad_open", pim=ALL)],
+    "0051": [enclosure("pim", "laser_tgt")],
+    "0055": [spacing("pmm", "rdl")],
+    "0058": [spacing("cap", other) for other in ("li", "m1", "m2")],
+    "0060": [spacing("cap")],
+    "0065": [width("dnw")],
+    "0066": [spacing("dnw")],
+    "0070": [enclosure("nwell", "dnw")],
+    "0071": [spacing("nwell")],
+    "0072": [spacing("nwell", "dnw")],
+    "0079": [enclosure("hvtp", "pfet")],
+    "0080": [width("hvtp")],
+    "0082": [spacing("pfet", "hvtp")],
+    "0093": [spacing("lvtn", "nwell", ce=ALL)],
+    "0095": [spacing("lvtn")],
+    "0104": [spacing("diff"), spacing("tap"), spacing("diff", "tap")],
+    "0109": [width("diff"), width("tap")],
+    "0110": [enclosure("tunm", "poly+diff")],
+    "0114": [spacing("tunm", "poly+diff")],
+    "0122": [width("rpm")],
+    "0124": [spacing("rpm", "poly")],
+    "0125": [spacing("rpm")],
+    "0156": [enclosure("diff", "licon")],
+    "0159": [spacing("licon+poly", "psdm")],
+    "0161": [spacing("licon")],
+    "0182": [spacing("m1")],
+    "0192": [enclosure("m2", "via")],
+    "0196": [spacing("m2")],
+    "0198": [enclosure("m2", "via2")],
+    "0199": [enclosure("m2", "via2", size=1500, mt=ALL)],
+    "0200": [spacing("via2", m2=ALL)],
+    "0208": [width("indm")],
+    "0216": [enclosure("m4", "via3")],
+    "0217": [spacing("m4")],
+    "0220": [width("m5")],
+    "0221": [spacing("m5")],
+    "0226": [spacing("pad_dg")],
+    "0239": [spacing("hvnwell", "nwell")],
+    "0259": [spacing("hvntm")],
+    "0261": [width("poly", diff=ALL, hvi=ALL)],
+    "0265": [spacing("shv_nw", "nwell")],
+    "0266": [spacing("hv_sd", "diff")],
+    "0267": [spacing("hv_dev+hv_sd", "diff")],
+    "0270": [spacing("hv_ndev+hv_sd", "nwell")],
+    "0271": [spacing("hvp", "diff")],
+    "0272": [spacing("hvp", "nwell")],
+    "0273": [enclosure("nwell", "hvp")],
+}
+
+
+def test_klayout_proves_the_facts_of_every_rule():
+    """Exactly at the limit passes. 1 nm less fails, and KLayout measures that distance."""
+    cases = []
+    for name, rule in rule2drc.rules().items():
+        numbers = {layer: number for number, layer in rule["layers"].items()}
+        for build in LIMIT_LAYOUTS[rule["id"][:4]]:
+            assert build.__qualname__.split(".")[0] == rule["type"]
+            for less in (0, 1):
+                shapes = {numbers[layer]: found if isinstance(found[0], list) else [found]
+                          for layer, found in build(rule["limit_nm"] - less).items()}
+                right = {"passes": not less, "measured_nm": rule["limit_nm"] - 1 if less else None}
+                cases.append((name, rule["id"], less, shapes, right))
+    results = rule2drc.run_klayout([shapes for *_, shapes, _ in cases])
+    wrong = [(id, less, result[name]) for (name, id, less, _, right), result in zip(cases, results)
+             if result[name] != right]
+    assert wrong == []
+    assert len({name for name, *_ in cases}) == 50
 
 
 def test_question_has_every_rule_and_no_hint():
