@@ -113,7 +113,7 @@ KLayout can't check a sentence, so the LLM also has to put its explanation into 
 
 **Result:** 450 / 450 = **100%**
 
-The LLM got no fact wrong, so the check itself was tested with facts that are wrong on purpose. `test_explain.py` has 8 of them, such as a limit of 99 nm instead of 100, and all 8 are caught.
+The LLM got no fact wrong, so the check itself was tested with facts that are wrong on purpose. `tests/test_explain.py` has 8 of them, such as a limit of 99 nm instead of 100, and all 8 are caught.
 
 This score is only about the **rule**. An answer can explain the rule correctly and still be wrong about the **layout**. KLayout caught that in 22 answers: see [what went wrong](#what-went-wrong).
 
@@ -355,7 +355,7 @@ The layouts are also much smaller in the new test, so its higher score doesn't m
 
 | Command | What it does |
 | --- | --- |
-| `python -m pytest` | Runs the 107 tests. They need KLayout but make no API calls. The 7 for the earlier SkyWater test are skipped without `sky130A_mr.drc` |
+| `python -m pytest` | Runs the 107 tests in `tests/`. They need KLayout but make no API calls. The 7 for the earlier SkyWater test are skipped without `sky130A_mr.drc` |
 | `python run_eval.py` | Shows an example prompt for each wording. No API calls |
 | `python run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
 | `python run_eval.py --full` | Asks all 450 questions |

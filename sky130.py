@@ -111,7 +111,7 @@ def statements(lines):
 def cut_code(checks):
     """The original lines of the rule file that these checks need, and nothing else.
 
-    test_sky130.py has KLayout confirm that they give the same results as the whole file.
+    tests/test_sky130.py has KLayout confirm that they give the same results as the whole file.
     """
     lines = code().splitlines()
     first = next(i for i, line in enumerate(lines) if re.match(r"\w+_wildcard = ", line))
