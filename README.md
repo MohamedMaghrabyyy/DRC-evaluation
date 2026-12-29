@@ -2,19 +2,34 @@
 
 DRC-Eval catches wrong LLM explanations of chip design rules. It gives an LLM a rule and a layout, asks it to explain the rule and predict whether the layout passes, then checks the answer with [KLayout](https://www.klayout.de)'s DRC (design rule check) engine, not with another LLM.
 
-**`rules.drc` is the source of truth.** KLayout runs this file to get the correct answer for every layout, and the LLM is tested on the same rules. The SkyWater tests work the same way, with their own rule files. No rule or limit is rewritten in Python, and no LLM scores anything.
+**`rules.drc` is the source of truth.** KLayout runs this file to get the correct answer for every layout, and the LLM is tested on the same rules. Tests 3 and 4 work the same way, with their own rule files. No rule or limit is rewritten in Python, and no LLM scores anything.
 
-## The tests at a glance
+## Contents
+
+- [Results at a glance](#results-at-a-glance)
+- [How it works](#how-it-works): the rules, layouts and questions
+- [The metrics](#the-metrics): what each score means
+- The tests
+  - [Test 1: one rule at a time](#test-1-one-rule-at-a-time)
+  - [Test 2: all three rules at once](#test-2-all-three-rules-at-once)
+  - [Test 3: real SkyWater rules](#test-3-real-skywater-rules)
+  - [Test 4: finished chip parts](#test-4-finished-chip-parts)
+- [Limits of this evaluation](#limits-of-this-evaluation)
+- [Setup](#setup)
+- [Usage](#usage)
+- [Credits](#credits)
+
+## Results at a glance
 
 Four tests of the same model, `gpt-6-luna`, all run on 25 December 2026. KLayout gives the correct answers in all of them.
 
 | Test | Rules in each question | Layouts | Questions | What counts as right | Right |
 | --- | --- | --- | --- | --- | --- |
-| [1. One rule at a time](#first-test-one-rule-at-a-time) | 1 invented rule | 30 tiny ones | 450 | Pass or fail for that rule | **96.4%** |
-| [2. All three rules at once](#second-test-all-three-rules-at-once) | 3 invented rules | The same 30 | 450 | Pass or fail for all 3 rules | **88.0%** |
-| [3. SkyWater](#skywater-test-real-rules) | 50 real rules | 120 small ones, 1 to 5 shapes | 240 | Pass or fail for the rule the layout was made for | **97.1%** |
+| [1. One rule at a time](#test-1-one-rule-at-a-time) | 1 invented rule | 30 tiny ones | 450 | Pass or fail for that rule | **96.4%** |
+| [2. All three rules at once](#test-2-all-three-rules-at-once) | 3 invented rules | The same 30 | 450 | Pass or fail for all 3 rules | **88.0%** |
+| [3. Real SkyWater rules](#test-3-real-skywater-rules) | 50 real rules | 120 small ones, 1 to 5 shapes | 240 | Pass or fail for the rule the layout was made for | **97.1%** |
 | | | | | Pass or fail for all 50 rules | **94.2%** |
-| [4. Earlier SkyWater test](#the-earlier-skywater-test) | 261 real rules | 162 finished chip parts, 11 to 11,981 shapes | 162 | The exact list of broken rules | **23.5%** |
+| [4. Finished chip parts](#test-4-finished-chip-parts) | 261 real rules | 162 finished chip parts, 11 to 11,981 shapes | 162 | The exact list of broken rules | **23.5%** |
 
 **What the tests show together:**
 
@@ -24,21 +39,6 @@ Four tests of the same model, `gpt-6-luna`, all run on 25 December 2026. KLayout
 - **It did badly on finished chip parts.** In test 4, it mostly reported problems that aren't there.
 
 The scores can't be ranked against each other, because the rules, layouts and scoring differ between the tests.
-
-## First test: one rule at a time
-
-450 answers. **Each layout is tested against one rule only:** 10 layouts for width, 10 for spacing and 10 for enclosure.
-
-| Metric | What it asks | Result |
-| --- | --- | --- |
-| Explanation accuracy | Does the LLM explain the rule correctly? | **100%** (450 / 450) |
-| Prediction accuracy | Is its pass or fail right? | **96.4%** (434 / 450) |
-| Measurement accuracy | Does it find the right distance? | 96.2% (202 / 210) |
-| Consistency | Same question again: same answer? | 99.3% |
-| Robustness, one rule per question | Same rule in other words: same answer? | 100% (30 / 30) |
-| Robustness, three rules per question | The same, in the second test | **80%** (24 / 30) |
-
-**The LLM knows the rules, but misreads some layouts.** It explained every rule correctly, yet KLayout caught 22 answers with a wrong explanation of the layout. 20 of them share one root cause: the LLM treats touching or overlapping boxes as separate shapes, while KLayout merges them into one.
 
 ## How it works
 
@@ -54,7 +54,9 @@ rule + layout ---+                                                +--> compare -
 4. **`explain.py`** checks the LLM's explanation of the rule, by running `rules.drc` on small test layouts.
 5. **`report.py`** compares the LLM's answers with KLayout's and calculates the metrics.
 
-The LLM's answer always has the same fields:
+This is how tests 1 and 2 run. Tests 3 and 4 use the same idea with their own rule files and scripts (`rule2drc.py` and `sky130.py`).
+
+In tests 1 and 3, the LLM's answer has these fields for each rule. Test 2 asks for one explanation of all three rules, and for each rule every other field except `rule_type`. Test 4 only asked for a list of broken rules, with a sentence for each.
 
 | Field | What the LLM fills in | How it is used |
 | --- | --- | --- |
@@ -67,21 +69,23 @@ The LLM's answer always has the same fields:
 
 ### The rules
 
+Tests 1 and 2 use three rules:
+
 | Rule | Meaning | Limit |
 | --- | --- | --- |
 | Width | How thin a piece of metal may be | 100 nm |
 | Spacing | How close two pieces of metal may be | 100 nm |
 | Enclosure | How much metal must surround a via (a connection between layers) | 50 nm |
 
-The limits are invented for this project. They don't come from a real factory. The [SkyWater test](#skywater-test-real-rules) uses real ones.
+The limits are invented for this project. They don't come from a real factory. [Test 3](#test-3-real-skywater-rules) and [test 4](#test-4-finished-chip-parts) use real ones.
 
 ### The layouts
 
-There are 30 small layouts, 10 per rule. KLayout passes 14 and fails 16. They cover distances exactly at the limit and 1 nm below it, touching boxes, L-shapes, diagonal gaps, a gap inside a U-shape, and vias that are partly or fully outside the metal.
+Tests 1 and 2 use the same 30 small layouts. In test 1, each is tested against one rule, 10 per rule. KLayout passes 14 and fails 16. They cover distances exactly at the limit and 1 nm below it, touching boxes, L-shapes, diagonal gaps, a gap inside a U-shape, and vias that are partly or fully outside the metal.
 
 ### The questions
 
-30 layouts × 3 wordings × 5 runs = **450 questions**.
+Tests 1 and 2 each ask 30 layouts × 3 wordings × 5 runs = **450 questions**.
 
 The three wordings say the same thing in different ways. For the width rule:
 
@@ -94,6 +98,8 @@ The three wordings say the same thing in different ways. For the width rule:
 No wording gives hints such as "touching boxes merge".
 
 ## The metrics
+
+The examples here come from test 1. Each test has its own results section, which says so if a metric is counted differently.
 
 ### Explanation accuracy
 
@@ -111,11 +117,9 @@ KLayout can't check a sentence, so the LLM also has to put its explanation into 
 
 **Calculation:** answers with all three facts right ÷ all answers.
 
-**Result:** 450 / 450 = **100%**
+In test 1, the LLM got no fact wrong, so the check itself was tested with facts that are wrong on purpose. `tests/test_explain.py` has 8 of them, such as a limit of 99 nm instead of 100, and all 8 are caught.
 
-The LLM got no fact wrong, so the check itself was tested with facts that are wrong on purpose. `tests/test_explain.py` has 8 of them, such as a limit of 99 nm instead of 100, and all 8 are caught.
-
-This score is only about the **rule**. An answer can explain the rule correctly and still be wrong about the **layout**. KLayout caught that in 22 answers: see [what went wrong](#what-went-wrong).
+This score is only about the **rule**. An answer can explain the rule correctly and still be wrong about the **layout**. KLayout caught that in 22 answers in test 1: see [what it got wrong](#what-it-got-wrong).
 
 ### Prediction accuracy
 
@@ -124,18 +128,6 @@ This score is only about the **rule**. An answer can explain the rule correctly 
 **Calculation:** answers where pass/fail matches KLayout ÷ all answers.
 
 **Example:** a wire is 99 nm wide and the limit is 100 nm. KLayout says fail. If the LLM says fail, the answer is correct.
-
-**Result:** 434 / 450 = **96.4%**
-
-| Split | Accuracy |
-| --- | --- |
-| Layouts that pass | 92.9% (195 / 210) |
-| Layouts that fail | 99.6% (239 / 240) |
-| Wording 1 (code) | 97.3% (146 / 150) |
-| Wording 2 (English) | 96.0% (144 / 150) |
-| Wording 3 (English) | 96.0% (144 / 150) |
-
-The split matters because one number can mislead: always answering "fail" would already score 53%. Here, nearly all the wrong predictions are false alarms, where the LLM fails a layout that is fine.
 
 ### Measurement accuracy
 
@@ -156,9 +148,7 @@ A layout can fail for the right or the wrong reason, so "fail" alone is not enou
 
 KLayout's 80 nm comes from the two edges it marks, at x = 0 and x = 80. The LLM's number is what it wrote in `measured_nm`.
 
-**Calculation:** answers with the right distance (at most 1 nm off) ÷ all answers about layouts that have a distance to find. Those are 14 of the 30 layouts, asked 15 times each: 14 × 15 = 210 answers. The other 16 are left out because KLayout gives no distance for them: 14 pass, so its list is empty, and in 2 the problem is a via outside the metal.
-
-**Result:** 202 / 210 = **96.2%**
+**Calculation:** answers with the right distance (at most 1 nm off) ÷ all answers about layouts that have a distance to find.
 
 ### Consistency
 
@@ -167,8 +157,6 @@ KLayout's 80 nm comes from the two edges it marks, at x = 0 and x = 80. The LLM'
 **Calculation:** every layout and wording is asked 5 times. Take the share of those 5 runs that gave the most common pass/fail answer, then average it over all 90 layout and wording pairs.
 
 **Example:** fail, fail, fail, fail, pass → 4 of 5 agree → 80%.
-
-**Result:** **99.3%**. In 87 of the 90 pairs, all 5 runs agreed. In the other 3, 4 of 5 did.
 
 Consistent doesn't mean correct: being wrong the same way 5 times scores 100%.
 
@@ -180,9 +168,43 @@ The usual answer is the most common pass/fail answer in the 5 runs of one wordin
 
 **Calculation:** a layout is robust if its usual answer is the same for all 3 wordings. The score is robust layouts ÷ 30.
 
-**Result:** 30 / 30 = **100%**
+Robust doesn't mean correct: a layout with the same wrong usual answer in all three wordings is still robust. Robustness also ignores the measured distance.
 
-This doesn't mean that every answer was the same. In 3 of the 30 layouts, one answer was different, but the other 4 runs of that wording outvoted it:
+## Test 1: one rule at a time
+
+### What was asked
+
+450 answers. **Each layout is tested against one rule only:** 10 layouts for width, 10 for spacing and 10 for enclosure.
+
+### Results
+
+| Metric | What it asks | Result |
+| --- | --- | --- |
+| Explanation accuracy | Does the LLM explain the rule correctly? | **100%** (450 / 450) |
+| Prediction accuracy | Is its pass or fail right? | **96.4%** (434 / 450) |
+| Measurement accuracy | Does it find the right distance? | 96.2% (202 / 210) |
+| Consistency | Same question again: same answer? | 99.3% |
+| Robustness | Same rule in other words: same answer? | 100% (30 / 30) |
+
+**The LLM knows the rules, but misreads some layouts.** It explained every rule correctly, yet KLayout caught 22 answers with a wrong explanation of the layout. 20 of them share one root cause: the LLM treats touching or overlapping boxes as separate shapes, while KLayout merges them into one.
+
+**Prediction accuracy, split up:**
+
+| Split | Accuracy |
+| --- | --- |
+| Layouts that pass | 92.9% (195 / 210) |
+| Layouts that fail | 99.6% (239 / 240) |
+| Wording 1 (code) | 97.3% (146 / 150) |
+| Wording 2 (English) | 96.0% (144 / 150) |
+| Wording 3 (English) | 96.0% (144 / 150) |
+
+The split matters because one number can mislead: always answering "fail" would already score 53%. Here, nearly all the wrong predictions are false alarms, where the LLM fails a layout that is fine.
+
+**Measurement accuracy** covers 14 of the 30 layouts, asked 15 times each: 14 × 15 = 210 answers. The other 16 are left out because KLayout gives no distance for them: 14 pass, so its list is empty, and in 2 the problem is a via outside the metal.
+
+**Consistency:** in 87 of the 90 layout and wording pairs, all 5 runs agreed. In the other 3, 4 of 5 did.
+
+**Robustness:** 100% doesn't mean that every answer was the same. In 3 of the 30 layouts, one answer was different, but the other 4 runs of that wording outvoted it:
 
 | Layout | Correct answer | Wording 1 (code) | Wording 2 (English) | Wording 3 (English) | Usual answers |
 | --- | --- | --- | --- | --- | --- |
@@ -196,11 +218,9 @@ This doesn't mean that every answer was the same. In 3 of the 30 layouts, one an
 
 Prediction accuracy counts every single answer. That is why it differs between the wordings (97.3%, 96.0% and 96.0%) while robustness is 100%.
 
-**With three rules in one question, robustness drops to 80% (24 / 30).** In the [second test](#second-test-all-three-rules-at-once), the usual answer changes with the wording for 6 layouts: `w06`, `w07`, `w08`, `w09`, `s08` and `e10`. All 6 have touching boxes. With the code, the usual answer is right for all of them. With one or both English wordings it is wrong, because the LLM reports a 0 nm gap between boxes that touch.
+`s08` is robust, but its usual answer is wrong in all three wordings. Robustness also ignores the measured distance: counting those mistakes too, wording 3 produced 11 of the 23 answers with a mistake, against 5 for wording 1 and 7 for wording 2.
 
-**Caveat:** robust doesn't mean correct. In the first test, `s08` is robust, but its usual answer is wrong in all three wordings. Robustness also ignores the measured distance: counting those mistakes too, wording 3 produced 11 of the 23 answers with a mistake, against 5 for wording 1 and 7 for wording 2.
-
-## What went wrong
+### What it got wrong
 
 Every answer with a wrong prediction or measurement gets one root cause:
 
@@ -221,11 +241,15 @@ In 22 of these 23 answers, the LLM's explanation is wrong about the layout. The 
 
 All 23 are in `results/failures.csv`, with the LLM's explanation, the cause and the evidence. The raw answers are in `results/answers.jsonl`.
 
-## Second test: all three rules at once
+## Test 2: all three rules at once
 
-In the first test, each question had **one** rule. Here, each question has **all three** rules and one layout, and the LLM gives a pass/fail answer for each rule. The model, layouts, wordings and number of runs are the same: 30 layouts × 3 wordings × 5 runs = 450 questions, collected on 25 December 2026.
+### What was asked
+
+In test 1, each question had **one** rule. Here, each question has **all three** rules and one layout, and the LLM gives a pass/fail answer for each rule. The model, layouts, wordings and number of runs are the same: 30 layouts × 3 wordings × 5 runs = 450 questions, collected on 25 December 2026.
 
 A layout counts as right only if the LLM's answers for width, spacing and enclosure **all** match KLayout. One wrong answer makes it wrong.
+
+### Results
 
 | Wording | Layouts asked about | Layouts right | Share |
 | --- | --- | --- | --- |
@@ -239,15 +263,23 @@ A layout counts as right only if the LLM's answers for width, spacing and enclos
 - **Layouts right:** how many of those times all three answers were right.
 - **Share:** layouts right ÷ layouts asked about.
 
-20 of the 30 layouts were right all 15 times. The other 10 were wrong at least once.
+**The wording matters here:** the LLM does much better with the code than with plain English.
 
-**The wording matters here:** the LLM does much better with the code than with plain English. See [robustness](#robustness).
+**Robustness drops to 80% (24 / 30)**, from 100% in test 1.
 
 **Compared with one rule at a time:** the LLM was also asked about each rule in a separate question, for the same layouts, wordings and runs. With the three answers put together, 84.2% (379 / 450) of the layouts were right. The difference comes mostly from six layouts with touching boxes, so it doesn't show that asking together is better in general.
 
-## SkyWater test: real rules
+### What it got wrong
 
-The tests above use three invented rules. This one uses 50 real ones, from the public [SkyWater 130](https://github.com/google/skywater-pdk) chip process. The rules and layouts come from [Rule2DRC](https://huggingface.co/datasets/jusjinuk/Rule2DRC), a public dataset that gives every rule as KLayout code and in English, with small layouts that pass or break it.
+20 of the 30 layouts were right all 15 times. The other 10 were wrong at least once.
+
+The usual answer changes with the wording for 6 layouts: `w06`, `w07`, `w08`, `w09`, `s08` and `e10`. All 6 have touching boxes. With the code, the usual answer is right for all of them. With one or both English wordings it is wrong, because the LLM reports a 0 nm gap between boxes that touch.
+
+## Test 3: real SkyWater rules
+
+### What was asked
+
+Tests 1 and 2 use three invented rules. This one uses 50 real ones, from the public [SkyWater 130](https://github.com/google/skywater-pdk) chip process. The rules and layouts come from [Rule2DRC](https://huggingface.co/datasets/jusjinuk/Rule2DRC), a public dataset that gives every rule as KLayout code and in English, with small layouts that pass or break it.
 
 | | What was used |
 | --- | --- |
@@ -260,7 +292,7 @@ The tests above use three invented rules. This one uses 50 real ones, from the p
 - **Easy** rules measure the drawn shapes directly, such as "the minimum width of MET5 is 1.6 µm".
 - **Complex** rules first pick out or build the shapes to measure, such as "via2 that touches met2, except inside areaid:mt".
 
-**Every question has all 50 rules** and one layout. For each rule, the LLM explains it and predicts pass or fail, with the same fields as in the first test. A script picked the rules and layouts before the LLM was asked anything. KLayout runs the same code that the LLM reads, and its results agree with the dataset's own pass/fail labels for all 120 layouts. KLayout confirmed the limit of all 50 rules: a layout exactly at the limit passes, and one 1 nm below it fails.
+**Every question has all 50 rules** and one layout. For each rule, the LLM explains it and predicts pass or fail, with the same fields as in test 1. A script picked the rules and layouts before the LLM was asked anything. KLayout runs the same code that the LLM reads, and its results agree with the dataset's own pass/fail labels for all 120 layouts. KLayout confirmed the limit of all 50 rules: a layout exactly at the limit passes, and one 1 nm below it fails.
 
 ### Results
 
@@ -299,9 +331,13 @@ Prediction accuracy, split up:
 
 All the wrong answers are in `results/rule2drc_failures.csv`. The raw answers are in `results/rule2drc_answers.jsonl`.
 
-### The earlier SkyWater test
+## Test 4: finished chip parts
 
-An earlier test used 162 finished chip parts with 11 to 11,981 shapes each, and all 261 rules of a community rule file. The LLM had to list every broken rule, and got the exact list for only **23.5%** of the layouts (38 of 162). Mostly, it reported problems that aren't there.
+### What was asked
+
+This test ran before test 3. It used 162 finished chip parts with 11 to 11,981 shapes each, and all 261 rules of a community rule file for the same SkyWater process. The LLM had to list every broken rule.
+
+### Results
 
 | Metric | What it asks | Result |
 | --- | --- | --- |
@@ -311,9 +347,17 @@ An earlier test used 162 finished chip parts with 11 to 11,981 shapes each, and 
 
 This test had no separate fields for the limit and the distance, so a script reads both from the sentences that name a rule. The distance must be the worst one KLayout finds for that rule, within 1 nm. The sentences also give 161 distances for rules that aren't broken. Those count as wrong predictions, not wrong measurements.
 
-**The two results can't be compared directly.** The earlier test asked "which rules does this layout break?". The new one asks "for each rule, does this layout pass, and why?":
+**Size matters:** in a smaller version with 30 simple rules, the LLM got 90.7% of the smallest layouts right and 35.2% of the largest.
 
-| | Earlier test | New test |
+### What it got wrong
+
+It got the exact list for only 38 of the 162 layouts. Mostly, it reported problems that aren't there.
+
+### Compared with test 3
+
+**The two results can't be compared directly.** Test 4 asked "which rules does this layout break?". Test 3 asks "for each rule, does this layout pass, and why?":
+
+| | Test 4 | Test 3 |
 | --- | --- | --- |
 | The LLM reads | 1 layout and 261 rules (30 in two smaller versions), as code | 1 layout and 50 rules, as code or in English |
 | Kinds of rules | Everything in the rule file, including minimum area and grid checks | Only width, spacing and enclosure |
@@ -321,21 +365,29 @@ This test had no separate fields for the limit and the distance, so a script rea
 | KLayout returns | The names of the broken rules | Pass or fail for every rule, and the distance if there is one to measure |
 | What is compared | Whether the two lists are identical | Pass or fail, the distance, and the facts about the rule |
 
-The layouts are also much smaller in the new test, so its higher score doesn't mean the LLM got better. The earlier test did show that size matters: with 30 simple rules, it got 90.7% of the smallest layouts right and 35.2% of the largest.
+The layouts are also much smaller in test 3, so its higher score doesn't mean the LLM got better.
 
-### Limits of the SkyWater test
+## Limits of this evaluation
+
+**All tests**
+
+- One model, tested with its default settings.
+
+**Tests 1 and 2**
+
+- They use small layouts and invented limits, so their scores say nothing about real chip designs.
+- There are only 30 layouts, and none of them breaks more than one rule, so these tests don't show whether the LLM can find several problems at once. In test 1, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
+
+**Tests 1 and 3**
+
+- Explanation accuracy grades only the three facts about the rule, not the whole text. A wrong sentence can slip through when the result is right. One was found by reading: for `e05`, an answer says the via has 0 nm of metal at the bottom, when it has 100 nm.
+
+**Test 3**
 
 - The layouts have only 1 to 5 shapes. The score says nothing about full-size chip designs.
 - Each question was asked once, so consistency wasn't measured, and small differences between the splits may be luck.
 - The 50 rules are not a random sample of the process: rules with several limits, and two whose English and code disagree, were left out.
 - The dataset is public, so the LLM may have seen it during training.
-
-## Limits of this evaluation
-
-- One model, tested with its default settings.
-- The first two tests use small layouts and invented limits, so their scores say nothing about real chip designs.
-- Only 30 layouts in the first two tests, and none of them breaks more than one rule, so these tests don't show whether the LLM can find several problems at once. In the first test, one difficult layout (`s08`) accounts for 14 of the 16 wrong predictions.
-- Explanation accuracy grades only the three facts about the rule, not the whole text. A wrong sentence can slip through when the result is right. One was found by reading: for `e05`, an answer says the via has 0 nm of metal at the bottom, when it has 100 nm.
 
 ## Setup
 
@@ -354,7 +406,7 @@ The layouts are also much smaller in the new test, so its higher score doesn't m
    LLM_MODEL=<the OpenAI model to test>
    ```
 
-4. Only for the earlier SkyWater test: download the rules and layouts. They belong to others, so they are not in this repository.
+4. Only for test 4: download the rules and layouts. They belong to others, so they are not in this repository.
    - `sky130A_mr.drc` goes in the project folder. Its exact download link is in `.gitignore`.
    - The `.gds` files go in `skywater/<library>/`, without subfolders, for the libraries [`sky130_fd_sc_hd`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd), [`sky130_fd_sc_hvl`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hvl) and [`sky130_fd_pr`](https://github.com/google/skywater-pdk-libs-sky130_fd_pr).
    - `test_violators.gds` from [open_pdks](https://github.com/fossi-foundation/open-pdks/tree/main/sky130/klayout) goes in `skywater/open_pdks/`.
@@ -363,19 +415,19 @@ The layouts are also much smaller in the new test, so its higher score doesn't m
 
 | Command | What it does |
 | --- | --- |
-| `python -m pytest` | Runs the 107 tests in `tests/`. They need KLayout but make no API calls. The 7 for the earlier SkyWater test are skipped without `sky130A_mr.drc` |
+| `python -m pytest` | Runs the 109 tests in `tests/`. They need KLayout but make no API calls. The 9 for test 4 are skipped without `sky130A_mr.drc` |
 | `python run_eval.py` | Shows an example prompt for each wording. No API calls |
 | `python run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
 | `python run_eval.py --full` | Asks all 450 questions |
 | `python run_eval.py --full --all-rules` | Asks the 450 questions with all three rules in each |
 | `python run_eval.py --full --other-rules` | Asks about the other two rules for each layout, one per question (900 questions). Together with the first 450, they give the one-rule-at-a-time result |
 | `python report.py` | Prints the metrics and updates `results/failures.csv` |
-| `python report_all_rules.py` | Prints the second test's results and the one-rule-at-a-time results, and updates their lists of wrong answers in `results/` |
-| `python rule2drc.py` | SkyWater test: shows an example question in both wordings. No API calls |
+| `python report_all_rules.py` | Prints test 2's results and the one-rule-at-a-time results, and updates their lists of wrong answers in `results/` |
+| `python rule2drc.py` | Test 3: shows an example question in both wordings. No API calls |
 | `python rule2drc.py --trial` | Asks 10 of its questions |
 | `python rule2drc.py --full` | Asks all 240. It stops by itself at a set cost |
 | `python rule2drc.py --report` | Prints its results and updates `results/rule2drc_failures.csv` |
-| `python sky130.py --report` | Prints the earlier SkyWater test's results |
+| `python sky130.py --report` | Prints test 4's results |
 
 Every `--trial` and `--full` uses paid API calls. Answers that are already saved are not asked for again.
 
