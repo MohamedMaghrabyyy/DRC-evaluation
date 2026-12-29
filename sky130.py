@@ -17,6 +17,7 @@ Saved answers are not asked for again. sky130A_mr.drc is the source of truth.
 import argparse
 import bisect
 import json
+import math
 import os
 import re
 import subprocess
@@ -35,6 +36,7 @@ RULES = HERE / "sky130A_mr.drc"
 LAYOUTS = HERE / "skywater"
 TRUTH = HERE / "results" / "sky130_klayout.json"
 ANSWERS = HERE / "results" / "sky130_answers.jsonl"
+DISTANCES = HERE / "results" / "sky130_distances.json"
 OPTIONS = ("feol", "beol", "offgrid", "seal", "floating_met")  # all on, so every check runs
 FLOATING = {"m1.x", "m2.x", "m3.x", "m4.x", "m5.x"}  # single cells are not connected to anything
 VERSIONS = ("code", "text")  # code30 and easy30 are only asked for with --version
@@ -186,10 +188,11 @@ def layout_text(shapes):
                      for pair, polygons in shapes.items())
 
 
-def run_klayout(all_shapes, rules=None):
+def run_klayout(all_shapes, rules=None, marks=None):
     """Run every check on the layouts, side by side in one drawing.
 
     Returns the text of each check and, per layout, the names of its broken checks.
+    A list given as marks also gets (layout number, check, marked shape in um) for every violation.
     """
     drawing = kdb.Layout()
     drawing.dbu = 0.001
@@ -225,12 +228,17 @@ def run_klayout(all_shapes, rules=None):
             cell = report.cell_by_id(item.cell_id()).name()
             if cell in cells:
                 broken[cells[cell]].add(check.name())
-                continue
-            for value in item.each_value():  # marked in the whole drawing: find it by position
+            for value in item.each_value():
                 shape = (value.edge_pair() if value.is_edge_pair() else
                          value.edge() if value.is_edge() else value.polygon())
-                left = shape.bbox().center().x * 1000
-                broken[bisect.bisect_right(starts, left) - 1].add(check.name())
+                if cell in cells:
+                    number = cells[cell]
+                else:  # marked in the whole drawing: find it by position
+                    left = shape.bbox().center().x * 1000
+                    number = bisect.bisect_right(starts, left) - 1
+                    broken[number].add(check.name())
+                if marks is not None:
+                    marks.append((number, check.name(), shape))
     return texts, [sorted(names) for names in broken]
 
 
@@ -361,6 +369,79 @@ def metrics(records, results, ignore=frozenset()):
             "Unusable answers": (sum(said is None for _, said in pairs), len(pairs))}
 
 
+@cache
+def limits():
+    """{check: limit in nm} for every check whose limit is a length, from KLayout's check texts."""
+    found = {name: re.search(r": *([\d.]+)um$", text.strip())
+             for name, text in truth()["checks"].items()}
+    return {name: round(float(match[1]) * 1000) for name, match in found.items() if match}
+
+
+def quoted(record):
+    """{check: lengths in nm} from the sentences of the explanation that name a reported check."""
+    found = {}
+    said = (claimed(record) or set()) & set(limits())
+    text = json.loads(record["answer"])["explanation"] if said else ""
+    # Positions such as "x=630-800 nm" are not distances.
+    text = re.sub(r"\b[xy]=\d[\d.\u2013-]* ?(?:nm|[\u00b5\u03bcu]m)\b", "", text)
+    for sentence in re.split(r"(?<=[.;])\s+|\n", text):
+        names = [name for name in said
+                 if re.search(rf"(?<![\w.]){re.escape(name)}(?![\w])", sentence)]
+        lengths = [round(float(number.replace(",", "")) * (1 if unit == "nm" else 1000))
+                   for number, unit in re.findall(
+                       r"(\d[\d,]*(?:\.\d+)?)[ -]?(nm|[\u00b5\u03bcu]m)(?![\w\u00b2])", sentence)]
+        if len(names) == 1 and lengths:
+            found.setdefault(names[0], []).extend(lengths)
+    return found
+
+
+def worst(check, lengths):
+    """The length that breaks a check most: the largest for a maximum or exact length."""
+    is_maximum = "max" in truth()["checks"][check]
+    return max(lengths) if is_maximum else min(lengths)
+
+
+def mark_length(shape):
+    """Length in nm of what KLayout marked: a gap between two edges, or one edge."""
+    if isinstance(shape, kdb.DEdge):
+        return round(shape.length() * 1000)
+    a, b = shape.first.bbox(), shape.second.bbox()
+    return round(1000 * math.hypot(max(a.left - b.right, b.left - a.right, 0),
+                                   max(a.bottom - b.top, b.bottom - a.top, 0)))
+
+
+def klayout_distances(names):
+    """{layout: {broken check: its worst distance in nm}}, saved because KLayout is slow."""
+    if not DISTANCES.exists():
+        files, marks, lengths = layout_files(), [], {name: {} for name in names}
+        run_klayout([read_layout(files[name]) for name in names], marks=marks)
+        for number, check, shape in marks:
+            if check in limits() and isinstance(shape, (kdb.DEdge, kdb.DEdgePair)):
+                lengths[names[number]].setdefault(check, []).append(mark_length(shape))
+        DISTANCES.write_text(json.dumps(
+            {name: {check: worst(check, found) for check, found in sorted(checks.items())}
+             for name, checks in lengths.items()}, indent=1), encoding="utf-8")
+    return json.loads(DISTANCES.read_text(encoding="utf-8"))
+
+
+def explanation_metrics(records, distances):
+    """Score the limits and distances that the explanations quote. The LLM wasn't asked for them."""
+    limit_ok, distance_ok, false_alarms = [], [], 0
+    for record in records:
+        for check, lengths in quoted(record).items():
+            limit = limits()[check]
+            limit_ok.append(limit in lengths)
+            measured = [length for length in lengths if length != limit]
+            real = distances.get(record["layout"], {}).get(check)
+            if measured and real is None:
+                false_alarms += 1
+            elif measured:
+                distance_ok.append(abs(worst(check, measured) - real) <= 1)
+    return {"Explanation accuracy": (sum(limit_ok), len(limit_ok)),
+            "Measurement accuracy": (sum(distance_ok), len(distance_ok)),
+            "Distances for unbroken checks": (false_alarms, false_alarms + len(distance_ok))}
+
+
 def report(model):
     results = truth()["layouts"]
     sample = set(sample_layouts())
@@ -383,6 +464,12 @@ def report(model):
         for name in tables[0]:
             print(f"{name:36}" + "".join(f"{f'{a / b:.1%} ({a}/{b})' if b else 'n/a':>20}"
                                          for a, b in (t[name] for t in tables)))
+
+    code_records = [r for r in records if r["version"] == "code"]
+    failing = [name for name in results if set(results[name]) & set(limits())]
+    print("\nNumbers quoted in the explanations (261 shown)")
+    for name, (a, b) in explanation_metrics(code_records, klayout_distances(failing)).items():
+        print(f"{name:36}{f'{a / b:.1%} ({a}/{b})' if b else 'n/a':>20}")
 
 
 def main():

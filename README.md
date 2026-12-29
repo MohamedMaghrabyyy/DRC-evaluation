@@ -303,6 +303,14 @@ All the wrong answers are in `results/rule2drc_failures.csv`. The raw answers ar
 
 An earlier test used 162 finished chip parts with 11 to 11,981 shapes each, and all 261 rules of a community rule file. The LLM had to list every broken rule, and got the exact list for only **23.5%** of the layouts (38 of 162). Mostly, it reported problems that aren't there.
 
+| Metric | What it asks | Result |
+| --- | --- | --- |
+| Explanation accuracy | When the explanation quotes a length for a rule, does it give the rule's limit? | **100%** (294 / 294) |
+| Prediction accuracy | Is the list of broken rules exactly right? | **23.5%** (38 / 162) |
+| Measurement accuracy | When a rule is really broken and the explanation gives a distance, is it the right one? | **64.9%** (24 / 37) |
+
+This test had no separate fields for the limit and the distance, so a script reads both from the sentences that name a rule. The distance must be the worst one KLayout finds for that rule, within 1 nm. The sentences also give 161 distances for rules that aren't broken. Those count as wrong predictions, not wrong measurements.
+
 **The two results can't be compared directly.** The earlier test asked "which rules does this layout break?". The new one asks "for each rule, does this layout pass, and why?":
 
 | | Earlier test | New test |

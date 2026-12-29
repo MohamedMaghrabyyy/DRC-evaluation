@@ -1,0 +1,148 @@
+{
+ "open_pdks/test_violators": {
+  "ct.1_a": 30,
+  "li.1": 65,
+  "li.3": 150,
+  "m1.1": 90,
+  "m1.2": 55,
+  "m1.3ab": 150,
+  "m2.1": 115,
+  "m2.2": 55,
+  "m2.3ab": 150,
+  "m3.1": 130,
+  "m3.2": 55,
+  "m3.3cd": 150,
+  "m4.1": 125,
+  "m4.2": 205,
+  "m4.5ab": 135,
+  "m5.1": 125,
+  "m5.2": 205
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_11p5x11p7_l1m1m2m3m4_shieldpom5_x8": {
+  "m4.5ab": 300
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_11p5x11p7_l1m1m2m3m4_shieldpom5_x9": {
+  "m4.5ab": 300
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_11p5x11p7_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_11p5x23p1_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_22p5x11p7_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_22p5x23p1_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_33p6x11p7_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_33p6x23p1_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_44p7x11p7_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_44p7x23p1_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_55p8x11p7_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_55p8x11p7_pol1m1m2m3m4m5_noshield_m5pullin": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_55p8x23p1_pol1m1m2m3m4m5_noshield": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_55p8x23p1_pol1m1m2m3m4m5_noshield_m5pullin": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__cap_vpp_55p8x23p1_pol1m1m2m3m4m5_noshield_test": {
+  "li.1": 140,
+  "li.3": 140
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_hcM04W5p00L0p15": {
+  "via2.1a_b": 1200
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W1p65L0p15": {
+  "licon.1": 1530
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W1p65L0p18": {
+  "licon.1": 1530
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W1p65L0p25": {
+  "licon.1": 1530
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W3p00L0p15": {
+  "licon.1": 1330
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W3p00L0p18": {
+  "licon.1": 1330
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W3p00L0p25": {
+  "licon.1": 1330
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W5p00L0p15": {
+  "licon.1": 1490
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W5p00L0p18": {
+  "licon.1": 1490
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM02W5p00L0p25": {
+  "licon.1": 1490
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W1p65L0p15": {
+  "licon.1": 1530
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W1p65L0p18": {
+  "licon.1": 1530
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W1p65L0p25": {
+  "licon.1": 1770
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W3p00L0p15": {
+  "licon.1": 1370
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W3p00L0p18": {
+  "licon.1": 1530
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W3p00L0p25": {
+  "licon.1": 1770
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W5p00L0p15": {
+  "licon.1": 1490
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W5p00L0p18": {
+  "licon.1": 1530
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_nfet_01v8_lvt_cM04W5p00L0p25": {
+  "licon.1": 1770
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_pfet_01v8_hcM04W5p00L0p15": {
+  "via2.1a_b": 1200
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_test_coil1": {
+  "via2.1a_b": 1200
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_test_coil2": {
+  "via2.1a_b": 1200
+ },
+ "sky130_fd_pr/sky130_fd_pr__rf_test_coil3": {
+  "via2.1a_b": 1200
+ }
+}

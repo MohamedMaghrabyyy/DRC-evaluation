@@ -67,6 +67,28 @@ def test_metrics():
     assert sky130.metrics(records, results, sky130.FLOATING)["Exactly right"] == (2, 4)
 
 
+def test_explanation_metrics():
+    record = {"layout": "a", "answer": json.dumps({
+        "explanation": "m1.1: A box is 135 nm wide, below 0.14 \u00b5m. m1.2: Boxes are 0.1 \u00b5m "
+                       "apart, below 0.15 \u00b5m. licon.1: 1,530 nm long, not 170 nm. "
+                       "li.1: 0.13 \u00b5m wide, below 0.17 \u00b5m. li.5: Bare at x=630\u2013800 nm. m1.6: Its area is 0.0189 \u00b5m\u00b2.",
+        "broken_checks": ["m1.1", "m1.2", "licon.1", "li.1", "li.5", "m1.6"]})}
+    assert sky130.quoted(record) == {"m1.1": [135, 140], "m1.2": [100, 150],
+                                     "licon.1": [1530, 170], "li.1": [130, 170]}
+    distances = {"a": {"m1.1": 135, "m1.2": 90, "licon.1": 1530}}
+    assert sky130.explanation_metrics([record], distances) == {
+        "Explanation accuracy": (3, 4), "Measurement accuracy": (2, 3),
+        "Distances for unbroken checks": (1, 4)}
+
+
+def test_marked_lengths(klayout):
+    marks = []
+    sky130.run_klayout([CASES["width-below"][0], CASES["space-below"][0]], marks=marks)
+    lengths = {(number, check): sky130.mark_length(shape) for number, check, shape in marks
+               if check in ("m1.1", "m1.2")}
+    assert lengths == {(0, "m1.1"): 139, (1, "m1.2"): 139}
+
+
 def test_sample_has_every_failing_layout_and_as_many_passing_ones():
     results = sky130.truth()["layouts"]
     sample = sky130.sample_layouts()
