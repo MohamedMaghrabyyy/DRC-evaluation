@@ -1,8 +1,8 @@
 """Asks the LLM about the layouts and saves every raw answer in results/.
 
-python run_eval.py            show one example prompt per wording, no API calls
-python run_eval.py --trial    30 calls: every layout once, with the rule code
-python run_eval.py --full     450 calls: 30 layouts x 3 wordings x 5 runs
+python invented_rules/run_eval.py            show one example prompt per wording, no API calls
+python invented_rules/run_eval.py --trial    30 calls: every layout once, with the rule code
+python invented_rules/run_eval.py --full     450 calls: 30 layouts x 3 wordings x 5 runs
 
 Add --all-rules to ask about every rule in each question, or --other-rules to ask
 one at a time about the two rules a layout was not made for (900 calls). Each
@@ -20,15 +20,17 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT / "core"))  # for the shared modules
+
 from layouts import LAYOUTS
 from checker import OUTPUTS
 from prompts import (ALL_RULES_FORMAT, ANSWER_FORMAT, WORDINGS, all_rules_question,
                      question)
 
-HERE = Path(__file__).parent
-ANSWERS = HERE / "results" / "answers.jsonl"
-ALL_RULES_ANSWERS = HERE / "results" / "answers_all_rules.jsonl"
-OTHER_RULES_ANSWERS = HERE / "results" / "answers_other_rules.jsonl"
+ANSWERS = ROOT / "results" / "test1_one_rule" / "answers.jsonl"
+ALL_RULES_ANSWERS = ROOT / "results" / "test2_all_rules" / "answers.jsonl"
+OTHER_RULES_ANSWERS = ROOT / "results" / "test2_all_rules" / "answers_other_rules.jsonl"
 RUNS = 5
 WORKERS = 5  # calls at the same time
 
@@ -133,7 +135,7 @@ def main():
         print("No calls made. Use --trial or --full to ask the LLM.")
         return
 
-    load_dotenv(HERE / ".env")
+    load_dotenv(ROOT / ".env")
     model, api_key = setting("LLM_MODEL"), setting("LLM_API_KEY")
     wordings, runs = ((1,), 1) if args.trial else (WORDINGS, RUNS)
     calls = plan(model, wordings, runs, args.test)

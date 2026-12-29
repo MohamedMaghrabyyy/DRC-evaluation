@@ -23,7 +23,7 @@ OUTPUTS = {"width": ("M1.W.1", None),
            "spacing": ("M1.S.1", None),
            "enclosure": ("V1.EN.1", "V1.EN.1.outside")}
 
-load_dotenv(HERE / ".env")
+load_dotenv(HERE.parent / ".env")
 
 
 def validate(rule, metal1, via1):

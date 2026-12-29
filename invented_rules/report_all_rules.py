@@ -1,6 +1,7 @@
 """Compares the all-rules answers with KLayout, next to the one-rule answers.
 
-python report_all_rules.py      also writes the wrong answers to results/
+python invented_rules/report_all_rules.py      also writes the wrong answers to
+results/test2_all_rules/
 
 The first table uses only the rule each layout was made for. The second uses
 every rule on every layout: all three in one question, or one question per rule
@@ -8,10 +9,14 @@ with the three answers put together afterwards.
 """
 import json
 import os
+import sys
 from functools import cache
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT / "core"))  # for the shared modules
 
 import report
 from checker import OUTPUTS, check_all_rules
@@ -20,7 +25,7 @@ from layouts import LAYOUTS
 from prompts import WORDINGS
 from run_eval import ALL_RULES_ANSWERS, load_answers
 
-FAILURES = ALL_RULES_ANSWERS.with_name("failures_all_rules.csv")
+FAILURES = ALL_RULES_ANSWERS.with_name("failures.csv")
 SEPARATE_FAILURES = ALL_RULES_ANSWERS.with_name("failures_one_at_a_time.csv")
 
 
@@ -125,7 +130,7 @@ def show(result):
 
 
 def main():
-    load_dotenv(Path(__file__).with_name(".env"))
+    load_dotenv(ROOT / ".env")
     model = os.getenv("LLM_MODEL", "").strip()
     old, new, other = ([record for record in load_answers(test) if record["model"] == model]
                        for test in ("one", "all", "other"))

@@ -1,10 +1,10 @@
-"""The SkyWater 130 test: every check in sky130A_mr.drc on every layout in skywater/.
+"""The SkyWater 130 test: every check in sky130A_mr.drc on every layout in skywater/layouts/.
 
-python sky130.py               sizes and an example question, no API calls
-python sky130.py --pilot       10 paid calls per version
-python sky130.py --sample      every failing layout and as many passing ones (paid)
-python sky130.py --full        every layout once per version (paid)
-python sky130.py --report      compare the saved answers for the sample with KLayout
+python skywater/sky130.py               sizes and an example question, no API calls
+python skywater/sky130.py --pilot       10 paid calls per version
+python skywater/sky130.py --sample      every failing layout and as many passing ones (paid)
+python skywater/sky130.py --full        every layout once per version (paid)
+python skywater/sky130.py --report      compare the saved answers for the sample with KLayout
 
 Add --version to use only one version: code, text, code30 or easy30. The last two
 show only 30 of the checks, cut out of the rule file: code30 has the checks that
@@ -32,11 +32,12 @@ import klayout.rdb as rdb
 from dotenv import load_dotenv
 
 HERE = Path(__file__).parent
+RESULTS = HERE.parent / "results" / "test4_chip_parts"
 RULES = HERE / "sky130A_mr.drc"
-LAYOUTS = HERE / "skywater"
-TRUTH = HERE / "results" / "sky130_klayout.json"
-ANSWERS = HERE / "results" / "sky130_answers.jsonl"
-DISTANCES = HERE / "results" / "sky130_distances.json"
+LAYOUTS = HERE / "layouts"
+TRUTH = RESULTS / "klayout.json"
+ANSWERS = RESULTS / "answers.jsonl"
+DISTANCES = RESULTS / "distances.json"
 OPTIONS = ("feol", "beol", "offgrid", "seal", "floating_met")  # all on, so every check runs
 FLOATING = {"m1.x", "m2.x", "m3.x", "m4.x", "m5.x"}  # single cells are not connected to anything
 VERSIONS = ("code", "text")  # code30 and easy30 are only asked for with --version
@@ -208,7 +209,7 @@ def run_klayout(all_shapes, rules=None, marks=None):
         starts.append(x - GAP // 2)
         cells[cell.name] = number
         x += box.width() + GAP
-    load_dotenv(HERE / ".env")
+    load_dotenv(HERE.parent / ".env")
     with tempfile.TemporaryDirectory() as folder:
         gds, results = Path(folder, "layouts.gds"), Path(folder, "report.lyrdb")
         drawing.write(str(gds))
@@ -479,7 +480,7 @@ def main():
         mode.add_argument(f"--{name}", action="store_true")
     parser.add_argument("--version", choices=(*VERSIONS, "code30", "easy30"))
     args = parser.parse_args()
-    load_dotenv(HERE / ".env")
+    load_dotenv(HERE.parent / ".env")
     model = os.getenv("LLM_MODEL", "").strip()
     if args.report:
         return report(model)

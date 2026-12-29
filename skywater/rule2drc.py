@@ -1,9 +1,9 @@
 """The Rule2DRC test: 50 real SkyWater 130 rules on 120 small layouts.
 
-python rule2drc.py             an example question and the size of the test, no API calls
-python rule2drc.py --trial     10 paid calls, to see the real price
-python rule2drc.py --full      all 240 calls: 120 layouts x 2 wordings (paid)
-python rule2drc.py --report    compare the saved answers with KLayout
+python skywater/rule2drc.py             an example question and the size of the test, no API calls
+python skywater/rule2drc.py --trial     10 paid calls, to see the real price
+python skywater/rule2drc.py --full      all 240 calls: 120 layouts x 2 wordings (paid)
+python skywater/rule2drc.py --report    compare the saved answers with KLayout
 
 Every question has all 50 rules, as KLayout code (wording 1) or in the dataset's own
 English (wording 2), and one layout. The rules and layouts are in rule2drc_sample.json,
@@ -29,12 +29,15 @@ import klayout.db as kdb
 import klayout.rdb as rdb
 from dotenv import dotenv_values, load_dotenv
 
+HERE = Path(__file__).parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "core"))  # for the shared modules
+
 from checker import distance
 
-HERE = Path(__file__).parent
 SAMPLE = HERE / "rule2drc_sample.json"
-ANSWERS = HERE / "results" / "rule2drc_answers.jsonl"
-FAILURES = HERE / "results" / "rule2drc_failures.csv"
+ANSWERS = ROOT / "results" / "test3_skywater_rules" / "answers.jsonl"
+FAILURES = ROOT / "results" / "test3_skywater_rules" / "failures.csv"
 WORDINGS = {1: "code", 2: "English"}
 GAP = 1_000_000  # nm between layouts in one KLayout run. The largest limit is 87,000
 WORKERS = 5  # calls at the same time
@@ -133,7 +136,7 @@ def run_klayout(all_shapes):
         starts.append(x - GAP // 2)
         x += box.width() + GAP
 
-    app = os.getenv("KLAYOUT_APP") or dotenv_values(HERE / ".env")["KLAYOUT_APP"]
+    app = os.getenv("KLAYOUT_APP") or dotenv_values(ROOT / ".env")["KLAYOUT_APP"]
     # The rules are someone else's code, so it does not get to see any API key.
     clean = {name: value for name, value in os.environ.items()
              if not any(word in name.upper() for word in ("KEY", "TOKEN", "SECRET", "PASSWORD"))}
@@ -331,7 +334,7 @@ def main():
     for name in ("trial", "full", "report"):
         action.add_argument(f"--{name}", action="store_true")
     args = parser.parse_args()
-    load_dotenv(HERE / ".env")
+    load_dotenv(ROOT / ".env")
     model = os.getenv("LLM_MODEL", "").strip()
     if args.report:
         records = [r for r in load_answers() if r["model"] == model]

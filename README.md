@@ -7,6 +7,7 @@ DRC-Eval catches wrong LLM explanations of chip design rules. It gives an LLM a 
 ## Contents
 
 - [Results at a glance](#results-at-a-glance)
+- [Where to find everything](#where-to-find-everything): the files and folders
 - [How it works](#how-it-works): the rules, layouts and questions
 - [The metrics](#the-metrics): what each score means
 - The tests
@@ -40,6 +41,17 @@ Four tests of the same model, `gpt-6-luna`, all run on 25 December 2026. KLayout
 
 The scores can't be ranked against each other, because the rules, layouts and scoring differ between the tests.
 
+## Where to find everything
+
+| Folder | What is in it |
+| --- | --- |
+| `core/` | What the tests share: the invented rules (`rules.drc`), the 30 layouts, the question wordings, the KLayout checker and the scoring of explanations. Also the server for Claude Code |
+| `invented_rules/` | The scripts that run and score tests 1 and 2 |
+| `skywater/` | The scripts for test 3 (`rule2drc.py`) and test 4 (`sky130.py`), and test 3's rules and layouts |
+| `results/` | One folder per test, with every raw answer in `answers.jsonl`. Tests 1 to 3 also have the wrong answers in `failures.csv` |
+| `tests/` | Automated tests of the code. These are not the four LLM tests |
+| `licenses/` | The license of the Rule2DRC data |
+
 ## How it works
 
 ```
@@ -54,7 +66,7 @@ rule + layout ---+                                                +--> compare -
 4. **`explain.py`** checks the LLM's explanation of the rule, by running `rules.drc` on small test layouts.
 5. **`report.py`** compares the LLM's answers with KLayout's and calculates the metrics.
 
-This is how tests 1 and 2 run. Tests 3 and 4 use the same idea with their own rule files and scripts (`rule2drc.py` and `sky130.py`).
+This is how tests 1 and 2 run. Tests 3 and 4 use the same idea with their own rule files and scripts (`rule2drc.py` and `sky130.py` in `skywater/`).
 
 In tests 1 and 3, the LLM's answer has these fields for each rule. Test 2 asks for one explanation of all three rules, and for each rule every other field except `rule_type`. Test 4 only asked for a list of broken rules, with a sentence for each.
 
@@ -239,7 +251,7 @@ In 22 of these 23 answers, the LLM's explanation is wrong about the layout. The 
 
 **`s09`, spacing, wrong prediction in 1 of 15 answers.** A U-shape has an 80 nm gap between its arms. The LLM merged the boxes correctly, then decided there was *"no spacing between separate metal1 regions to check"*. The English wording is partly to blame, because it doesn't say that gaps inside one shape count.
 
-All 23 are in `results/failures.csv`, with the LLM's explanation, the cause and the evidence. The raw answers are in `results/answers.jsonl`.
+All 23 are in `results/test1_one_rule/failures.csv`, with the LLM's explanation, the cause and the evidence. The raw answers are in `results/test1_one_rule/answers.jsonl`.
 
 ## Test 2: all three rules at once
 
@@ -329,7 +341,7 @@ Prediction accuracy, split up:
 - **Off by 2 nm:** one via has 38 nm of diffusion around it and needs 40. The LLM said it has at least 40 on every side.
 - **Unclear English:** 2 of the 4 missed problems are for one rule, "Spacing between NWELL and DNW that is not interacting with NWELL". The sentence doesn't make clear which of the two layers to skip. With the code, the LLM got the same two layouts right. They still count as wrong.
 
-All the wrong answers are in `results/rule2drc_failures.csv`. The raw answers are in `results/rule2drc_answers.jsonl`.
+All the wrong answers are in `results/test3_skywater_rules/failures.csv`. The raw answers are in `results/test3_skywater_rules/answers.jsonl`.
 
 ## Test 4: finished chip parts
 
@@ -407,33 +419,36 @@ The layouts are also much smaller in test 3, so its higher score doesn't mean th
    ```
 
 4. Only for test 4: download the rules and layouts. They belong to others, so they are not in this repository.
-   - `sky130A_mr.drc` goes in the project folder. Its exact download link is in `.gitignore`.
-   - The `.gds` files go in `skywater/<library>/`, without subfolders, for the libraries [`sky130_fd_sc_hd`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd), [`sky130_fd_sc_hvl`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hvl) and [`sky130_fd_pr`](https://github.com/google/skywater-pdk-libs-sky130_fd_pr).
-   - `test_violators.gds` from [open_pdks](https://github.com/fossi-foundation/open-pdks/tree/main/sky130/klayout) goes in `skywater/open_pdks/`.
+   - `sky130A_mr.drc` goes in `skywater/`. Its exact download link is in `.gitignore`.
+   - The `.gds` files go in `skywater/layouts/<library>/`, without subfolders, for the libraries [`sky130_fd_sc_hd`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hd), [`sky130_fd_sc_hvl`](https://github.com/google/skywater-pdk-libs-sky130_fd_sc_hvl) and [`sky130_fd_pr`](https://github.com/google/skywater-pdk-libs-sky130_fd_pr).
+   - `test_violators.gds` from [open_pdks](https://github.com/fossi-foundation/open-pdks/tree/main/sky130/klayout) goes in `skywater/layouts/open_pdks/`.
 
 ## Usage
+
+Run every command from the project folder.
 
 | Command | What it does |
 | --- | --- |
 | `python -m pytest` | Runs the 109 tests in `tests/`. They need KLayout but make no API calls. The 9 for test 4 are skipped without `sky130A_mr.drc` |
-| `python run_eval.py` | Shows an example prompt for each wording. No API calls |
-| `python run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
-| `python run_eval.py --full` | Asks all 450 questions |
-| `python run_eval.py --full --all-rules` | Asks the 450 questions with all three rules in each |
-| `python run_eval.py --full --other-rules` | Asks about the other two rules for each layout, one per question (900 questions). Together with the first 450, they give the one-rule-at-a-time result |
-| `python report.py` | Prints the metrics and updates `results/failures.csv` |
-| `python report_all_rules.py` | Prints test 2's results and the one-rule-at-a-time results, and updates their lists of wrong answers in `results/` |
-| `python rule2drc.py` | Test 3: shows an example question in both wordings. No API calls |
-| `python rule2drc.py --trial` | Asks 10 of its questions |
-| `python rule2drc.py --full` | Asks all 240. It stops by itself at a set cost |
-| `python rule2drc.py --report` | Prints its results and updates `results/rule2drc_failures.csv` |
-| `python sky130.py --report` | Prints test 4's results |
+| `python invented_rules/run_eval.py` | Shows an example prompt for each wording. No API calls |
+| `python invented_rules/run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
+| `python invented_rules/run_eval.py --full` | Asks all 450 questions |
+| `python invented_rules/run_eval.py --full --all-rules` | Asks the 450 questions with all three rules in each |
+| `python invented_rules/run_eval.py --full --other-rules` | Asks about the other two rules for each layout, one per question (900 questions). Together with the first 450, they give the one-rule-at-a-time result |
+| `python invented_rules/report.py` | Prints the metrics and updates `results/test1_one_rule/failures.csv` |
+| `python invented_rules/report_all_rules.py` | Prints test 2's results and the one-rule-at-a-time results, and updates their lists of wrong answers in `results/test2_all_rules/` |
+| `python skywater/rule2drc.py` | Test 3: shows an example question in both wordings. No API calls |
+| `python skywater/rule2drc.py --trial` | Asks 10 of its questions |
+| `python skywater/rule2drc.py --full` | Asks all 240. It stops by itself at a set cost |
+| `python skywater/rule2drc.py --report` | Prints its results and updates `results/test3_skywater_rules/failures.csv` |
+| `python skywater/sky130.py --report` | Prints test 4's results |
+| `python core/export_layouts.py` | Saves the 30 layouts of tests 1 and 2 in `layouts.gds`, to open in KLayout |
 
 Every `--trial` and `--full` uses paid API calls. Answers that are already saved are not asked for again.
 
 ### Use it from Claude Code
 
-`server.py` is an MCP server, so Claude Code can run checks itself:
+`core/server.py` is an MCP server, so Claude Code can run checks itself:
 
 | Tool | What it does |
 | --- | --- |
@@ -441,7 +456,7 @@ Every `--trial` and `--full` uses paid API calls. Answers that are already saved
 | `list_violations` | Shows what went wrong in that run, and where |
 
 ```
-claude mcp add drc-eval -- <path to python> <path to server.py>
+claude mcp add drc-eval -- <path to python> <full path to core/server.py>
 ```
 
 Then ask: *"Use drc-eval to check the width rule on the metal1 box [0, 0, 99, 1000], then list the violations."* It fails, with 99 nm measured.
@@ -450,9 +465,9 @@ This is a separate developer tool. The LLM being tested can't use it.
 
 ## Credits
 
-`rule2drc_sample.json` contains 50 rules and 120 layouts from [Rule2DRC](https://huggingface.co/datasets/jusjinuk/Rule2DRC) by jusjinuk, under the Apache License 2.0. The license is in `licenses/Rule2DRC-LICENSE.txt`. It covers that data, not the rest of this project.
+`skywater/rule2drc_sample.json` contains 50 rules and 120 layouts from [Rule2DRC](https://huggingface.co/datasets/jusjinuk/Rule2DRC) by jusjinuk, under the Apache License 2.0. The license is in `licenses/Rule2DRC-LICENSE.txt`. It covers that data, not the rest of this project.
 
-Changes made to the data by `pick_rule2drc.py`:
+Changes made to the data by `skywater/pick_rule2drc.py`:
 
 - Only a part of the dataset is included.
 - In the rule code, comments, `source` and `report` lines and unused helper functions were removed, and the output names were replaced with `NAME`.

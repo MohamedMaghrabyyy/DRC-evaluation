@@ -2,7 +2,7 @@
 
 Run once, before the LLM was asked anything. It is kept to show how the sample was
 chosen. To run it again: pip install pyarrow, then put the dataset's tasks.parquet
-and testcases.parquet in rule2drc/.
+and testcases.parquet in skywater/dataset/.
 
 50 SkyWater rules: 10 from each area of the chip, 25 easy and 25 complex. The script
 tries many random picks and keeps the one whose rules apply to the most layouts.
@@ -19,7 +19,7 @@ from pathlib import Path
 import klayout.db as kdb
 
 HERE = Path(__file__).parent
-DATA = HERE / "rule2drc"
+DATA = HERE / "dataset"
 SAMPLE = HERE / "rule2drc_sample.json"
 SEED = 1
 TRIES = 20_000

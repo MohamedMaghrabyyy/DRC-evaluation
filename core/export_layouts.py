@@ -10,7 +10,7 @@ import klayout.db as kdb
 from layouts import LAYOUTS
 
 PITCH = 5000  # nm between neighbouring layouts; the largest reaches 1100
-OUTPUT = Path(__file__).with_name("layouts.gds")
+OUTPUT = Path(__file__).parent.parent / "layouts.gds"
 
 
 def build():

@@ -1,16 +1,20 @@
 """Compares the saved answers with KLayout and prints the metrics.
 
-python report.py      also writes results/failures.csv, one row per wrong answer
+python invented_rules/report.py      also writes results/test1_one_rule/failures.csv, one row per wrong answer
 
 The cause and evidence columns are filled in by a person. Rows that already have
 them are kept when the report is run again.
 """
 import csv
 import os
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(ROOT / "core"))  # for the shared modules
 
 from checker import check_many
 from explain import parse, score_explanations
@@ -135,7 +139,7 @@ def save_failures(found, path=None):
 
 
 def main():
-    load_dotenv(Path(__file__).with_name(".env"))
+    load_dotenv(ROOT / ".env")
     model = os.getenv("LLM_MODEL", "").strip()
     records = [record for record in load_answers() if record["model"] == model]
     if not records:
