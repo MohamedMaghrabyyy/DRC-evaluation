@@ -1,0 +1,14 @@
+# Example rules for check.py. Change them or add your own.
+# They are only for trying things out: the tests use core/rules.drc.
+source($input) if $input
+$output ? report("My rules", $output) : report("My rules")
+
+metal1 = input(1, 0)
+via1 = input(2, 0)
+
+# Each line is one rule: the check, its limit, and the name check.py prints.
+metal1.width(0.15.um).output("metal width")
+metal1.space(0.12.um).output("metal spacing")
+via1.width(0.1.um).output("via width")
+via1.enclosed(metal1, 0.04.um).output("metal around via")
+via1.not_inside(metal1).output("via outside metal")

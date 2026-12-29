@@ -44,6 +44,7 @@ python skywater/rule2drc.py --trial              # 10 paid calls; ask the user f
 python skywater/rule2drc.py --full               # 240 paid calls; ask the user first
 python skywater/rule2drc.py --report             # SkyWater results
 python skywater/sky130.py --report               # earlier SkyWater test's results
+python playground/check.py               # check my_layouts.json against my_rules.drc, no API calls
 python core/export_layouts.py                # write layouts.gds for the KLayout desktop app
 claude mcp add drc-eval -- python <full path to core/server.py>
 ```
@@ -52,7 +53,7 @@ Use the venv's `python.exe` in the `claude mcp add` command so the server finds 
 
 ## Architecture
 
-`core/` holds the shared modules, `rules.drc` and `server.py`; `invented_rules/` runs and scores README tests 1 and 2; `skywater/` holds README tests 3 (`rule2drc.py`) and 4 (`sky130.py`); `results/` has one folder per README test. The scripts outside `core/` add it to `sys.path` before importing the shared modules, and `pytest.ini` does the same for `tests/`. `checker.py` holds no rules: it runs `rules.drc` in the KLayout app and reads back the violations. There are two separate paths into it:
+`core/` holds the shared modules, `rules.drc` and `server.py`; `invented_rules/` runs and scores README tests 1 and 2; `skywater/` holds README tests 3 (`rule2drc.py`) and 4 (`sky130.py`); `playground/` checks the user's own layouts against their own rules (`my_rules.drc`, which no test uses); `results/` has one folder per README test. The scripts outside `core/` add it to `sys.path` before importing the shared modules, and `pytest.ini` does the same for `tests/`. `checker.py` holds no rules: it runs `rules.drc` in the KLayout app and reads back the violations. There are two separate paths into it:
 
 - **Evaluation:** `run_eval.py` sends one rule (`prompts.py`) and one layout (`layouts.py`) per call to the LLM being tested and saves raw answers in `results/`, in the folder of that test. The prediction is compared with `checker.py`; `explain.py` scores the explanation's claims by probing the checker with layouts at the claimed limit and 1 nm below. `report.py` computes the metrics.
 - **Developer tool:** Claude Code → `server.py` (MCP tools `run_drc`, `list_violations`) → `checker.py`. The server holds no DRC logic.

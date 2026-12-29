@@ -48,6 +48,7 @@ The scores can't be ranked against each other, because the rules, layouts and sc
 | `core/` | What the tests share: the invented rules (`rules.drc`), the 30 layouts, the question wordings, the KLayout checker and the scoring of explanations. Also the server for Claude Code |
 | `invented_rules/` | The scripts that run and score tests 1 and 2 |
 | `skywater/` | The scripts for test 3 (`rule2drc.py`) and test 4 (`sky130.py`), and test 3's rules and layouts |
+| `playground/` | A script to check your own layouts against your own rules, with example files to change |
 | `results/` | One folder per test, with every raw answer in `answers.jsonl`. Tests 1 to 3 also have the wrong answers in `failures.csv` |
 | `tests/` | Automated tests of the code. These are not the four LLM tests |
 | `licenses/` | The license of the Rule2DRC data |
@@ -429,7 +430,7 @@ Run every command from the project folder.
 
 | Command | What it does |
 | --- | --- |
-| `python -m pytest` | Runs the 109 tests in `tests/`. They need KLayout but make no API calls. The 9 for test 4 are skipped without `sky130A_mr.drc` |
+| `python -m pytest` | Runs the 113 tests in `tests/`. They need KLayout but make no API calls. The 9 for test 4 are skipped without `sky130A_mr.drc` |
 | `python invented_rules/run_eval.py` | Shows an example prompt for each wording. No API calls |
 | `python invented_rules/run_eval.py --trial` | Asks 30 questions: every layout once, with the rule code |
 | `python invented_rules/run_eval.py --full` | Asks all 450 questions |
@@ -443,8 +444,28 @@ Run every command from the project folder.
 | `python skywater/rule2drc.py --report` | Prints its results and updates `results/test3_skywater_rules/failures.csv` |
 | `python skywater/sky130.py --report` | Prints test 4's results |
 | `python core/export_layouts.py` | Saves the 30 layouts of tests 1 and 2 in `layouts.gds`, to open in KLayout |
+| `python playground/check.py` | Checks your own layouts against your own rules, [explained below](#check-your-own-layouts). No API calls |
 
 Every `--trial` and `--full` uses paid API calls. Answers that are already saved are not asked for again.
+
+### Check your own layouts
+
+`python playground/check.py` has KLayout check every layout in one file against every rule in another:
+
+| File | What is in it |
+| --- | --- |
+| `playground/my_rules.drc` | The rules, one per line, as KLayout code |
+| `playground/my_layouts.json` | The layouts, as named lists of `metal1` and `via1` boxes, `[x1, y1, x2, y2]` in nm |
+
+Both come with a few examples. Change them, or give your own files: `python playground/check.py <rules.drc> <layouts.json>`. Example output:
+
+```
+PASS  good_wire
+FAIL  thin_wire
+      metal width: 99 nm at (0,0;99,1000)
+```
+
+These files are only for trying things out. The four tests don't use them.
 
 ### Use it from Claude Code
 

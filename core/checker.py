@@ -38,16 +38,17 @@ def validate(rule, metal1, via1):
             raise ValueError("each box needs 4 numbers with x1 < x2 and y1 < y2")
 
 
-def run_rules(gds, report):
-    """Run rules.drc in the KLayout app. The pip package cannot run .drc files."""
+def run_rules(gds, report, rules=None):
+    """Run a rule file (rules.drc by default) in the KLayout app. The pip package cannot run .drc files."""
+    rules = Path(rules or RULES)
     app = os.getenv("KLAYOUT_APP") or shutil.which("klayout_app") or shutil.which("klayout")
     if not app or not Path(app).is_file():
         raise RuntimeError("KLayout app not found: set KLAYOUT_APP in .env")
     done = subprocess.run([app, "-b", "-rd", f"input={gds}", "-rd", f"output={report}",
-                           "-r", str(RULES)],
+                           "-r", str(rules)],
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
     if done.returncode != 0 or not Path(report).is_file():
-        raise RuntimeError(f"rules.drc failed in KLayout: {done.stderr.strip()}")
+        raise RuntimeError(f"{rules.name} failed in KLayout: {done.stderr.strip()}")
 
 
 def distance(pair):
@@ -88,37 +89,7 @@ def run_many(layouts):
     """The KLayout run behind check_many and check_all_rules."""
     if not layouts:
         return []
-
-    # Put the layouts side by side in one drawing, each in its own column.
-    left = [min(b[0] for b in [*metal1, *via1]) for _, metal1, via1 in layouts]
-    right = [max(b[2] for b in [*metal1, *via1]) for _, metal1, via1 in layouts]
-    pitch = max(r - l for l, r in zip(left, right)) + GAP
-    drawing = kdb.Layout()
-    drawing.dbu = DBU
-    top = drawing.create_cell("TOP")
-    layers = drawing.layer(1, 0), drawing.layer(2, 0)
-    for column, (_, metal1, via1) in enumerate(layouts):
-        for layer, boxes in zip(layers, (metal1, via1)):
-            for box in boxes:
-                top.shapes(layer).insert(kdb.Box(*box).moved(column * pitch - left[column], 0))
-
-    report = rdb.ReportDatabase("")
-    with tempfile.TemporaryDirectory() as folder:
-        gds, results = Path(folder, "layouts.gds"), Path(folder, "report.lyrdb")
-        drawing.write(str(gds))
-        run_rules(gds, results)
-        report.load(str(results))
-
-    # Sort what KLayout reported by output name and column.
-    marks = {category.name(): [[] for _ in layouts] for category in report.each_category()}
-    for category in report.each_category():
-        for item in report.each_item_per_category(category.rdb_id()):
-            for value in item.each_value():
-                shape = value.edge_pair() if value.is_edge_pair() else value.polygon()
-                shape = shape.to_itype(DBU)
-                column = shape.bbox().left // pitch
-                back = kdb.Trans(left[column] - column * pitch, 0)
-                marks[category.name()][column].append(shape.transformed(back))
+    marks = find_marks([(metal1, via1) for _, metal1, via1 in layouts])
 
     answers = []
     for column, (rule, _, _) in enumerate(layouts):
@@ -133,6 +104,48 @@ def run_many(layouts):
                         "measured_nm": min((f["measured_nm"] for f in found), default=None),
                         "vias_outside_metal": outside, "violations": found})
     return answers
+
+
+def find_marks(layouts, rules=None):
+    """Run a rule file (rules.drc by default) on (metal1, via1) layouts, in one KLayout run.
+
+    Returns {output name: [the shapes KLayout marked in each layout]}.
+    """
+    if not layouts:
+        return {}
+
+    # Put the layouts side by side in one drawing, each in its own column.
+    left = [min(b[0] for b in [*metal1, *via1]) for metal1, via1 in layouts]
+    right = [max(b[2] for b in [*metal1, *via1]) for metal1, via1 in layouts]
+    pitch = max(r - l for l, r in zip(left, right)) + GAP
+    drawing = kdb.Layout()
+    drawing.dbu = DBU
+    top = drawing.create_cell("TOP")
+    layers = drawing.layer(1, 0), drawing.layer(2, 0)
+    for column, (metal1, via1) in enumerate(layouts):
+        for layer, boxes in zip(layers, (metal1, via1)):
+            for box in boxes:
+                top.shapes(layer).insert(kdb.Box(*box).moved(column * pitch - left[column], 0))
+
+    report = rdb.ReportDatabase("")
+    with tempfile.TemporaryDirectory() as folder:
+        gds, results = Path(folder, "layouts.gds"), Path(folder, "report.lyrdb")
+        drawing.write(str(gds))
+        run_rules(gds, results, rules)
+        report.load(str(results))
+
+    # Sort what KLayout reported by output name and column.
+    marks = {category.name(): [[] for _ in layouts] for category in report.each_category()}
+    for category in report.each_category():
+        for item in report.each_item_per_category(category.rdb_id()):
+            for value in item.each_value():
+                shape = value.edge_pair() if value.is_edge_pair() else value.polygon()
+                shape = shape.to_itype(DBU)
+                column = shape.bbox().left // pitch
+                back = kdb.Trans(left[column] - column * pitch, 0)
+                marks[category.name()][column].append(shape.transformed(back))
+
+    return marks
 
 
 def check(rule, metal1, via1=()):
